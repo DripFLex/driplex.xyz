@@ -1,4 +1,4 @@
-// Strava 2026 activities: [date, sport, moving time in s, distance in km]
+// 2026 sessions (Strava history up to Nov 7, then Garmin + Hevy): [date, sport, duration in s, distance in km]
 // New sessions are appended daily from Garmin + Hevy (see README, Daily data sync); keep its format.
 const W = 'WeightTraining';
 const ACTIVITIES = [

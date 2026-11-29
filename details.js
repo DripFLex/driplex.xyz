@@ -1,4 +1,4 @@
-// Extra details per session, keyed 'YYYY-MM-DD|sport' like ACTIVITIES in strava.js. Never names, places or GPS.
+// Extra details per session, keyed 'YYYY-MM-DD|sport' like ACTIVITIES in activities.js. Never names, places or GPS.
 // kcal: Garmin/Strava activity calories · zones: % of time in HR zones 1-5 (zoneSrc 'watch' = the watch's own zones)
 // hr: [avg, max] bpm · elev: m climbed · cadence: steps/min · power: avg W (Garmin) · ex: Hevy exercises
 // ex rows: [exercise, working sets, top weight kg, best reps at that weight], or [exercise, 'free text']
