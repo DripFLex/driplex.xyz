@@ -72,7 +72,7 @@ main { max-width: 880px; } /* wider than other pages so the body stats and the s
   <div class="status data" id="loadstatus"></div>
   <div class="muted data" style="font-size:.7rem;margin-top:.75rem">Fitness (CTL) = 42-day avg · Fatigue (ATL) = 7-day avg · Form (TSB) = fitness − fatigue · Load = training minutes per day (the Strava history has no heart rate)</div>
 </div>
-<div class="label">Latest sessions</div>
+<div class="label">Sessions</div>
 <ul class="rows" id="last"></ul>
 <script src="activities.js"></script>
 <script src="body.js"></script>
@@ -103,16 +103,18 @@ main { max-width: 880px; } /* wider than other pages so the body stats and the s
   const start = new Date('2025-12-29T12:00'), cells = [];
   for (let i = 0; i < 53 * 7; i++) {
     const d = new Date(start); d.setDate(d.getDate() + i);
-    const k = d.toISOString().slice(0, 10), m = perDay[k] || 0;
+    const k = d.toLocaleDateString('en-CA'), m = perDay[k] || 0;
     const l = !m ? 0 : m < 30 ? 1 : m < 60 ? 2 : m < 90 ? 3 : 4;
     cells.push(`<i class="${k === today ? 'today' : ''}" title="${k}${m ? ' · ' + Math.round(m) + ' min' : ''}" style="background:var(--t${l});${k > today ? 'opacity:.35;' : ''}${k.startsWith('2026') ? '' : 'visibility:hidden'}"></i>`);
   }
   document.getElementById('heat').innerHTML = cells.join('');
+  // Whole days, not ms: a DST hour must not move a month label to the previous week
 
   // Month names sit above the week column that holds the 1st; bars are hours per month
   const names = Array.from({ length: 12 }, (_, i) => new Date(2026, i, 1).toLocaleDateString('en-US', { month: 'short' }));
   document.getElementById('months').innerHTML = names.map((n, i) =>
-    `<span style="grid-column:${Math.floor((new Date(2026, i, 1, 12) - start) / 6048e5) + 1}">${n}</span>`).join('');
+    `<span style="grid-column:${Math.floor(Math.round((new Date(2026, i, 1, 12) - start) / 864e5) / 7) + 1}">${n}</span>`).join('');
+  console.assert(document.querySelector('#months span:nth-child(6)').style.gridColumn.startsWith('23'), 'Jun label must sit over the week of Jun 1 (col 23)');
   const hours = names.map((_, i) => sum(a => +a[0].slice(5, 7) === i + 1 ? a[2] : 0) / 3600), max = Math.max(...hours, 1);
   document.getElementById('bars').innerHTML = names.map((n, i) =>
     `<div class="${today.startsWith('2026-' + String(i + 1).padStart(2, '0')) ? 'now' : ''}" title="${n} · ${hours[i].toFixed(1)}h"><i style="height:${hours[i] / max * 100}%"></i><span>${n}</span></div>`).join('');
@@ -140,7 +142,7 @@ main { max-width: 880px; } /* wider than other pages so the body stats and the s
     if (x.ex) html += `<div class="tile full"><span>Exercises</span><ul class="ex">${x.ex.map(([n, a, kg, r]) => `<li><span>${n}</span><span class="d">${kg == null ? a : `${a} sets · top ${kg} kg × ${r}`}</span></li>`).join('')}</ul></div>`;
     return `<div class="tiles">${html}</div>`;
   };
-  document.getElementById('last').innerHTML = A.slice(0, 10).map(a => {
+  document.getElementById('last').innerHTML = A.map(a => {
     const row = `<span class="t">${sportIcon(a[1])} ${sportName(a[1])}</span><span class="fill"></span><span class="d">${actLine(a)}</span>`, body = more(a);
     return body ? `<li><details><summary>${row}</summary><div class="det">${body}</div></details></li>` : `<li><div>${row}</div></li>`;
   }).join('');
