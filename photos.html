@@ -1,10 +1,16 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Photos</title><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&display=swap"><link rel="stylesheet" href="style.css"><script>try{document.documentElement.classList.toggle('light',localStorage.getItem('theme')==='light')}catch(e){}</script></head><body><main>
 <h1>Photos</h1>
-<p class="lead">Some of my favorite photos taken around the world.</p>
-<div id="years"></div>
+<p class="lead">Nights out with friends and a few stops along the way.</p>
+<div id="albums"></div>
 <script>
-  // Replace the grey boxes with img tags once you have photos
-  document.getElementById('years').innerHTML = [['2026','France · Japan',6],['2025','Italy · Morocco',3],['2024','Norway',3]]
-    .map(([y,c,n]) => `<h2>${y}</h2><div class="muted data" style="font-size:.8rem">${c}</div><div class="photos">${'<div></div>'.repeat(n)}</div>`).join('');
+  // [title, where, [[file in photos/, description]]]; photos are stripped of GPS/EXIF before they are added
+  const ALBUMS = [
+    ['Namur', 'Belgium', [['namur-1.jpg', 'Two friends in sunglasses at a student party'], ['namur-2.jpg', 'Four friends at night in the street'],
+      ['namur-3.jpg', 'Four friends outside a bar at night'], ['namur-4.jpg', 'Three friends at a party'], ['namur-5.jpg', 'Two friends in front of a stone wall']]],
+    ['Lac du Mont-Cenis', 'Alps, France · on the road to Turin', [['mont-cenis.jpg', 'Friends looking over the Lac du Mont-Cenis']]],
+  ];
+  document.getElementById('albums').innerHTML = ALBUMS.map(([t, w, ps]) =>
+    `<h2>${t}</h2><div class="muted data" style="font-size:.8rem">${w}</div><div class="photos">${ps.map(([f, alt]) =>
+      `<a href="photos/${f}"><img src="photos/${f}" alt="${alt}" loading="lazy"></a>`).join('')}</div>`).join('');
 </script>
 </main><script src="nav.js"></script></body></html>

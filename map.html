@@ -3,7 +3,7 @@
 <div class="map-stats"><div><b id="n">0</b><span>PLACES</span></div></div>
 <script>
   // Places visited: [name, lat, lng]
-  const places = [['Paris', 48.86, 2.35], ['Tokyo', 35.68, 139.69], ['Marrakech', 31.63, -8.0], ['Rome', 41.9, 12.5]];
+  const places = [['Namur', 50.4674, 4.8718], ['Lac du Mont-Cenis', 45.2386, 6.9245]];
   const map = L.map('map', { zoomControl: false }).setView([30, 10], 2);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map);
   places.forEach(([n, a, b]) => L.circleMarker([a, b], { radius: 6, color: '#e8b880' }).bindTooltip(n).addTo(map));

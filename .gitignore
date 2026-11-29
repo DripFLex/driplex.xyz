@@ -2,3 +2,6 @@ node_modules/
 dist/
 .astro/
 .env*
+
+# Photos are copied to the server only, never pushed (repo is public)
+photos/
