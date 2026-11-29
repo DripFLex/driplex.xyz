@@ -1,34 +1,186 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Training</title><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&display=swap"><link rel="stylesheet" href="style.css"><script>try{document.documentElement.classList.toggle('light',localStorage.getItem('theme')==='light')}catch(e){}</script></head><body><main>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Training</title><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&display=swap"><link rel="stylesheet" href="style.css">
+<style>
+/* Training-only, kept in the page so a cached style.css cannot leave the chart unstyled */
+.heat i.today { outline: 2px solid var(--text-primary); outline-offset: -1px; }
+.viewbar { display: flex; justify-content: space-between; align-items: center; margin: 3rem 0 1rem; }
+.viewbar .label { margin: 0; }
+.tabs button { padding: 6px; border: 0; border-radius: 6px; background: none; color: var(--text-secondary); cursor: pointer; line-height: 0; }
+.tabs button[aria-pressed="true"] { background: var(--bg-hover); color: var(--text-primary); }
+.heatscroll { overflow-x: auto; padding: 2px; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.heatwrap { display: grid; grid-template-columns: 12px minmax(0, 1fr); gap: 4px 6px; min-width: 560px; }
+.months, .days, .bars { font-family: var(--data); font-size: .65rem; color: var(--text-secondary); }
+.months { grid-column: 2; display: grid; grid-template-columns: repeat(53, minmax(0, 1fr)); gap: 2px; white-space: nowrap; }
+.months span { grid-row: 1; }
+.days { display: grid; grid-template-rows: repeat(7, minmax(0, 1fr)); gap: 2px; line-height: 1; align-items: center; }
+.bars { display: flex; gap: 6px; height: 150px; }
+.bars[hidden] { display: none; }
+.bars div { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
+.bars i { width: 100%; border-radius: 3px; background: var(--t2); }
+.bars .now i { background: var(--t4); }
+.bars .now span { color: var(--text-primary); font-weight: 600; }
+main { max-width: 880px; } /* wider than other pages so the body stats and the sleep card share one row */
+.bodyrow { display: flex; flex-wrap: wrap; gap: 1.5rem; justify-content: space-between; align-items: flex-start; margin: 1.5rem 0 .5rem; }
+.bodyrow .stats { margin: 0 0 .5rem; gap: 1.5rem; }
+.todaycard { border: 1px solid var(--border); border-radius: 12px; padding: .9rem 1.2rem; }
+.todaycard .label { margin: 0 0 .6rem; }
+.todaycard .stats { margin: 0; }
+.loadcard { border: 1px solid var(--border); border-radius: 12px; padding: 1.2rem 1.25rem; margin-top: 2rem; }
+.loadhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: .75rem; }
+.loadhead .label { margin: 0; }
+.legend { display: flex; gap: 1rem; font-size: .75rem; color: var(--text-secondary); }
+.legend i { display: inline-block; width: 10px; height: 2px; vertical-align: middle; margin-right: 5px; }
+.legend b { color: var(--text-primary); }
+#loadchart { display: block; width: 100%; min-width: 560px; height: auto; font-family: var(--data); font-size: 11px; }
+#loadchart text { fill: var(--text-secondary); }
+#loadchart .zero { stroke: var(--border); }
+.status { margin-top: 1rem; padding: .8rem 1rem; border-radius: 8px; background: rgba(79, 191, 133, .08); font-size: .8rem; line-height: 1.6; }
+.status b { color: #4fbf85; margin-right: .4rem; letter-spacing: .05em; }
+.rows summary { display: flex; align-items: baseline; gap: .75rem; padding: .45rem 0; cursor: pointer; list-style: none; }
+.rows summary::-webkit-details-marker { display: none; }
+.rows summary::after { content: '›'; color: var(--text-secondary); transition: transform .15s; }
+.rows details[open] summary::after { transform: rotate(90deg); }
+.rows summary:hover .t { text-decoration: underline; text-decoration-color: var(--accent-line); }
+.det { padding: .25rem 0 1rem; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+.tile { border: 1px solid var(--border); border-radius: 10px; padding: .7rem .9rem; display: flex; flex-direction: column; gap: .35rem; font-family: var(--data); }
+.tile > span { font-size: .65rem; letter-spacing: .1em; text-transform: uppercase; color: var(--text-secondary); }
+.tile b { font-size: .95rem; }
+.tile.wide { grid-column: span 2; }
+.tile.full { grid-column: 1 / -1; }
+.tile small { font-size: .7rem; color: var(--text-secondary); }
+.zbar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; gap: 2px; }
+.ex { list-style: none; padding: 0; margin: 0; font-family: var(--serif); font-size: .9rem; }
+.ex li { display: flex; justify-content: space-between; gap: 1rem; padding: .2rem 0; border-bottom: 1px dotted var(--border); }
+.ex .d { font-family: var(--data); font-size: .8rem; color: var(--text-secondary); white-space: nowrap; }
+</style>
+<script>try{document.documentElement.classList.toggle('light',localStorage.getItem('theme')==='light')}catch(e){}</script></head><body><main>
 <h1>2026 Training</h1>
-<p class="lead">Training log · imported from Strava</p>
+<p class="lead">Training log · Strava history, now synced from Garmin &amp; Hevy</p>
+<div class="bodyrow"><div><div class="stats" id="body"></div><div class="muted data" style="font-size:.7rem">Garmin · hover a value for its date</div></div>
+  <div class="todaycard"><div class="label" id="sleepLabel">Today</div><div class="stats" id="sleep"></div></div></div>
 <div class="stats" id="stats"></div>
-<div class="label" id="count"></div>
-<div class="heat" id="heat"></div>
+<div class="viewbar"><div class="label" id="count"></div>
+  <div class="tabs"><button type="button" data-view="heatview" aria-label="Heatmap" aria-pressed="true" title="Heatmap"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M1 1h4v4H1zm5 0h4v4H6zm5 0h4v4h-4zM1 6h4v4H1zm5 0h4v4H6zm5 0h4v4h-4zM1 11h4v4H1zm5 0h4v4H6zm5 0h4v4h-4z"/></svg></button><button type="button" data-view="bars" aria-label="Monthly" aria-pressed="false" title="Monthly"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M2 8h3v7H2zm5-6h3v13H7zm5 3h3v10h-3z"/></svg></button></div></div>
+<div id="heatview">
+<div class="heatscroll"><div class="heatwrap"><div class="months" id="months"></div><div class="days" aria-hidden="true"><span>M</span><span></span><span>W</span><span></span><span>F</span><span></span><span></span></div><div class="heat" id="heat"></div></div></div>
 <div class="muted data" style="font-size:.7rem;margin-top:.5rem">Less <i class="sw" style="background:var(--t0)"></i><i class="sw" style="background:var(--t1)"></i><i class="sw" style="background:var(--t2)"></i><i class="sw" style="background:var(--t3)"></i><i class="sw" style="background:var(--t4)"></i> More</div>
+</div>
+<div class="bars" id="bars" hidden></div>
+<div class="loadcard">
+  <div class="loadhead"><div class="label">Training load</div><div class="legend data" id="legend"></div></div>
+  <div class="heatscroll"><svg id="loadchart" viewBox="0 0 800 230" role="img" aria-label="Fitness, fatigue and form over time"></svg></div>
+  <div class="status data" id="loadstatus"></div>
+  <div class="muted data" style="font-size:.7rem;margin-top:.75rem">Fitness (CTL) = 42-day avg · Fatigue (ATL) = 7-day avg · Form (TSB) = fitness − fatigue · Load = training minutes per day (the Strava history has no heart rate)</div>
+</div>
 <div class="label">Latest sessions</div>
 <ul class="rows" id="last"></ul>
 <script src="strava.js"></script>
+<script src="body.js"></script>
+<script src="details.js"></script>
 <script>
+  const today = new Date().toLocaleDateString('en-CA'); // local date, not UTC
   const A = ACTIVITIES.filter(a => a[0].startsWith('2026-')), sum = f => A.reduce((s, a) => s + f(a), 0);
   const runs = A.filter(a => a[1] === 'Run');
   document.getElementById('stats').innerHTML = [
     [A.length, 'SESSIONS'], [Math.round(sum(a => a[2]) / 3600) + 'h', 'TOTAL TIME'],
     [Math.round(runs.reduce((s, a) => s + a[3], 0)) + 'km', 'RUNNING'], [A.filter(a => a[1] === 'WeightTraining').length, 'STRENGTH'],
   ].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
+  // Body + sleep: null values show as "—", never an estimate
+  const fmt = (m, v) => m ? `<div title="${m.date}${m.note ? ' · ' + m.note : ''}"><b>${v(m.value)}</b>` : '<div title="No data yet"><b>—</b>';
+  document.getElementById('body').innerHTML = [
+    [BODY.vo2max, v => v, 'VO2 MAX'], [BODY.restingHr, v => v, 'RESTING HR'], [BODY.weight, v => v + 'kg', 'WEIGHT'],
+    [BODY.bodyFat, v => v + '%', 'BODY FAT'], [BODY.muscle, v => v + 'kg', 'MUSCLE'], [BODY.ffmi, v => v, 'FFMI'],
+  ].map(([m, v, l]) => `${fmt(m, v)}<span>${l}</span></div>`).join('');
+  const sl = BODY.sleep;
+  if (sl) {
+    if (sl.date !== today) document.getElementById('sleepLabel').textContent = 'Last night · ' + fmtDate(sl.date);
+    document.getElementById('sleep').innerHTML = `<div><b>${fmtDur(sl.minutes * 60).replace(/ /g, '')}</b><span>SLEEP</span></div><div><b>${sl.score}</b><span>SLEEP SCORE</span></div>`;
+  } else document.querySelector('.todaycard').remove();
   document.getElementById('count').textContent = A.length + ' activities in 2026';
 
   // Minutes per day -> 5 colour levels, weeks from Mon 2025-12-29 to 2026-12-31
   const perDay = {}; A.forEach(([d, , t]) => perDay[d] = (perDay[d] || 0) + t / 60);
-  const today = new Date().toLocaleDateString('en-CA'), // local date, not UTC
-        start = new Date('2025-12-29T12:00'), cells = [];
+  const start = new Date('2025-12-29T12:00'), cells = [];
   for (let i = 0; i < 53 * 7; i++) {
     const d = new Date(start); d.setDate(d.getDate() + i);
     const k = d.toISOString().slice(0, 10), m = perDay[k] || 0;
     const l = !m ? 0 : m < 30 ? 1 : m < 60 ? 2 : m < 90 ? 3 : 4;
-    cells.push(`<i title="${k}${m ? ' · ' + Math.round(m) + ' min' : ''}" style="background:var(--t${l});${k > today ? 'opacity:.35' : ''}"></i>`);
+    cells.push(`<i class="${k === today ? 'today' : ''}" title="${k}${m ? ' · ' + Math.round(m) + ' min' : ''}" style="background:var(--t${l});${k > today ? 'opacity:.35;' : ''}${k.startsWith('2026') ? '' : 'visibility:hidden'}"></i>`);
   }
   document.getElementById('heat').innerHTML = cells.join('');
-  document.getElementById('last').innerHTML = A.slice(0, 10).map(a =>
-    `<li><div><span class="t">${sportIcon(a[1])} ${sportName(a[1])}</span><span class="fill"></span><span class="d">${actLine(a)}</span></div></li>`).join('');
+
+  // Month names sit above the week column that holds the 1st; bars are hours per month
+  const names = Array.from({ length: 12 }, (_, i) => new Date(2026, i, 1).toLocaleDateString('en-US', { month: 'short' }));
+  document.getElementById('months').innerHTML = names.map((n, i) =>
+    `<span style="grid-column:${Math.floor((new Date(2026, i, 1, 12) - start) / 6048e5) + 1}">${n}</span>`).join('');
+  const hours = names.map((_, i) => sum(a => +a[0].slice(5, 7) === i + 1 ? a[2] : 0) / 3600), max = Math.max(...hours, 1);
+  document.getElementById('bars').innerHTML = names.map((n, i) =>
+    `<div class="${today.startsWith('2026-' + String(i + 1).padStart(2, '0')) ? 'now' : ''}" title="${n} · ${hours[i].toFixed(1)}h"><i style="height:${hours[i] / max * 100}%"></i><span>${n}</span></div>`).join('');
+
+  document.querySelectorAll('.tabs button').forEach(b => b.onclick = () =>
+    document.querySelectorAll('.tabs button').forEach(x => {
+      x.setAttribute('aria-pressed', x === b);
+      document.getElementById(x.dataset.view).hidden = x !== b;
+    }));
+  // Each session row expands (native <details>) when there is something more to show
+  const pace = (s, km) => { const p = Math.round(s / km); return `${Math.floor(p / 60)}:${String(p % 60).padStart(2, '0')} /km`; };
+  const ZC = ['#6aa8e8', '#4fbf85', '#e8c34a', '#e8875a', '#e85a5a'];
+  const more = ([d, sp, t, km]) => {
+    const x = DETAILS[d + '|' + sp] || {}, tiles = [['Duration', fmtDur(t)]];
+    if (km) tiles.push(['Distance', km.toFixed(1) + 'km']);
+    if (sp === 'Run' && km) tiles.push(['Pace', pace(t, km)]);
+    if (x.kcal) tiles.push(['Calories', x.kcal]);
+    if (x.hr) tiles.push(['Avg HR', x.hr[0] + ' bpm'], ['Max HR', x.hr[1] + ' bpm']);
+    if (x.elev != null) tiles.push(['Elevation', x.elev + ' m']);
+    if (x.cadence) tiles.push(['Cadence', x.cadence + ' spm']);
+    if (x.power) tiles.push(['Power', x.power + ' W']);
+    if (tiles.length === 1 && !x.ex) return '';
+    let html = tiles.map(([l, v]) => `<div class="tile"><span>${l}</span><b>${v}</b></div>`).join('');
+    if (x.zones) html += `<div class="tile wide"><span>HR zones${x.zoneSrc ? ' · watch' : ''}</span><div class="zbar">${x.zones.map((p, i) => p ? `<i style="flex:${p};background:${ZC[i]}" title="Z${i + 1} ${p}%"></i>` : '').join('')}</div><small>${x.zones.map((p, i) => p >= 5 ? `Z${i + 1} ${p}%` : '').filter(Boolean).join(' · ')}</small></div>`;
+    if (x.ex) html += `<div class="tile full"><span>Exercises</span><ul class="ex">${x.ex.map(([n, a, kg, r]) => `<li><span>${n}</span><span class="d">${kg == null ? a : `${a} sets · top ${kg} kg × ${r}`}</span></li>`).join('')}</ul></div>`;
+    return `<div class="tiles">${html}</div>`;
+  };
+  document.getElementById('last').innerHTML = A.slice(0, 10).map(a => {
+    const row = `<span class="t">${sportIcon(a[1])} ${sportName(a[1])}</span><span class="fill"></span><span class="d">${actLine(a)}</span>`, body = more(a);
+    return body ? `<li><details><summary>${row}</summary><div class="det">${body}</div></details></li>` : `<li><div>${row}</div></li>`;
+  }).join('');
+
+  // Training load (TrainingPeaks-style): exponential 42-day and 7-day averages of daily minutes
+  {
+    const C = { ctl: '#6aa8e8', atl: '#e8875a', tsb: '#4fbf85' }, day = 864e5;
+    const first = A.reduce((m, a) => a[0] < m ? a[0] : m, today), mins = {};
+    A.forEach(([d, , t]) => mins[d] = (mins[d] || 0) + t / 60);
+    const pts = []; let ctl = 0, atl = 0;
+    for (let t = new Date(first + 'T12:00'); ; t = new Date(+t + day)) {
+      const k = t.toLocaleDateString('en-CA'); if (k > today) break;
+      const L = mins[k] || 0; ctl += (L - ctl) / 42; atl += (L - atl) / 7;
+      pts.push({ k, ctl, atl, tsb: ctl - atl });
+    }
+    const vals = pts.flatMap(p => [p.ctl, p.atl, p.tsb]);
+    const lo = Math.floor(Math.min(0, ...vals) / 20) * 20, hi = Math.ceil(Math.max(20, ...vals) / 20) * 20;
+    const X0 = 40, X1 = 790, Y0 = 10, Y1 = 200;
+    const x = i => X0 + i * (X1 - X0) / Math.max(1, pts.length - 1), y = v => Y0 + (hi - v) / (hi - lo) * (Y1 - Y0);
+    const line = f => pts.map((p, i) => `${x(i).toFixed(1)},${y(p[f]).toFixed(1)}`).join(' ');
+    let svg = '';
+    for (let v = lo; v <= hi; v += 20) svg += `<text x="${X0 - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+    svg += `<line x1="${X0}" x2="${X1}" y1="${y(0)}" y2="${y(0)}" class="zero"/>`;
+    pts.forEach((p, i) => { if (p.k.endsWith('-01')) svg += `<text x="${x(i)}" y="222" text-anchor="middle">${new Date(p.k + 'T12:00').toLocaleDateString('en-US', { month: 'short' })}</text>`; });
+    svg += `<polygon points="${x(0)},${y(0)} ${line('tsb')} ${x(pts.length - 1)},${y(0)}" fill="${C.tsb}" opacity=".12"/>`;
+    for (const f of ['tsb', 'ctl', 'atl']) svg += `<polyline points="${line(f)}" fill="none" stroke="${C[f]}" stroke-width="1.6" stroke-linejoin="round"/>`;
+    const last = pts[pts.length - 1];
+    for (const f of ['ctl', 'atl', 'tsb']) svg += `<circle cx="${x(pts.length - 1)}" cy="${y(last[f])}" r="3.5" fill="${C[f]}"/>`;
+    document.getElementById('loadchart').innerHTML = svg;
+
+    const sign = v => (v >= 0 ? '+' : '') + v.toFixed(1);
+    document.getElementById('legend').innerHTML = [['ctl', 'Fitness', last.ctl.toFixed(1)], ['atl', 'Fatigue', last.atl.toFixed(1)], ['tsb', 'Form', sign(last.tsb)]]
+      .map(([f, n, v]) => `<span><i style="background:${C[f]}"></i>${n} <b>${v}</b></span>`).join('');
+    const [state, text] = last.tsb > 25 ? ['DETRAINING', 'Fatigue is very low compared to fitness. Time to train again.']
+      : last.tsb > 5 ? ['RECOVERED', 'Good balance between fitness and fatigue. Ready for a normal training block or a slight push.']
+      : last.tsb > -10 ? ['BALANCED', 'Training and recovery are in balance.']
+      : last.tsb > -30 ? ['BUILDING', 'Fatigue is above fitness: productive training, keep an eye on recovery.']
+      : ['OVERREACHING', 'Fatigue is far above fitness. Rest is needed.'];
+    const before = pts[Math.max(0, pts.length - 29)].ctl, change = before ? Math.round((last.ctl - before) / before * 100) : 0;
+    document.getElementById('loadstatus').innerHTML = `<b>${state}</b> CTL ${last.ctl.toFixed(1)} · ATL ${last.atl.toFixed(1)} · TSB ${sign(last.tsb)} · <span style="color:${change < 0 ? C.atl : C.tsb}">fitness ${change < 0 ? '↓' : '↑'}${Math.abs(change)}% over 4 weeks</span><br>${text}`;
+  }
 </script>
 </main><script src="nav.js"></script></body></html>

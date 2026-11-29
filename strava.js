@@ -1,5 +1,5 @@
 // Strava 2026 activities: [date, sport, moving time in s, distance in km]
-// ACTIVITIES is rewritten daily by scripts/strava_sync.py (.github/workflows/strava-sync.yml); keep its format.
+// New sessions are appended daily from Garmin + Hevy (see README, Daily data sync); keep its format.
 const W = 'WeightTraining';
 const ACTIVITIES = [
   ['2026-11-28','Run',2444,5.54],['2026-11-25',W,2875,0],

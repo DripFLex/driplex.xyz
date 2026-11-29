@@ -15,10 +15,19 @@ Then open http://localhost:8123. Opening `index.html` directly also works, excep
 - `index.html`, `about.html`, `now.html`, `blog.html`, `photos.html`, `map.html`, `training.html`, `stuff.html`: the pages
 - `style.css`: shared styles (dark/light theme tokens in `:root`)
 - `nav.js`: left sidebar + theme toggle, injected on every page
-- `strava.js`: 2026 Strava activities, used by Home, Now and Training
+- `strava.js`: 2026 sessions (Strava history, then Garmin + Hevy), used by Home, Now and Training
+- `body.js`: VO2 max, resting HR, weight and last night's sleep shown on Training (`null` = no data, shown as —)
+- `details.js`: per-session details (heart rate, zones, calories, elevation, cadence, power, Hevy exercises), keyed `date|sport`
 - `scripts/strava_sync.py`: rewrites the `ACTIVITIES` array in `strava.js` from the Strava API (test: `python scripts/test_strava_sync.py`)
 
-## Strava auto-sync
+## Daily data sync
+
+A Claude scheduled task ("Synchro entraînements driplex.xyz", on the owner's computer, around 21:00) reads Garmin and Hevy through athletedata and commits new sessions to `strava.js`, `details.js` and `body.js` on `main`. Only date, sport and numbers are published: no names, places or GPS.
+
+## Strava auto-sync (disabled)
+
+Replaced by the daily data sync above; the workflow is disabled. Re-enabling it would rewrite `ACTIVITIES` from Strava only and drop the Garmin/Hevy sessions.
+
 
 `.github/workflows/strava-sync.yml` runs the sync daily (and on demand from the Actions tab) and commits `strava.js` when it changed. Only date, sport, moving time and distance are written: no names, places or descriptions.
 
