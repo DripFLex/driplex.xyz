@@ -89,8 +89,13 @@ h2 { font-size: 1.25rem; margin: 2.5rem 0 .75rem; }
 /* Map */
 #map { position: fixed; inset: 0; background: var(--bg); }
 #map.leaflet-container { background: var(--bg); }
-.stack img { position: absolute; width: 28px; height: 36px; object-fit: cover; border: 2px solid var(--bg); border-radius: 5px; box-shadow: 0 2px 6px rgba(0,0,0,.5); transform: translate(calc(var(--i) * 3px), calc(var(--i) * -3px)) rotate(calc(var(--i) * 4deg)); }
+/* Map photo stacks: fanned on hover, like a hand of cards */
 .stack { cursor: pointer; }
+.stack:hover { z-index: 10000 !important; }
+.stack img { position: absolute; left: 2px; top: 2px; width: 28px; height: 36px; object-fit: cover; border: 2px solid var(--bg); border-radius: 5px; box-shadow: 0 2px 6px rgba(0,0,0,.5); transition: transform 180ms cubic-bezier(.2, 0, .2, 1); transform: translate(calc(var(--i) * 3px), calc(var(--i) * -3px)) rotate(calc(var(--i) * -5deg)); }
+.stack:hover img { transform: translate(calc(var(--p) * 46px), -22px) rotate(calc(var(--p) * 4deg)) scale(1.5); }
+.stack .cap { position: absolute; left: 50%; top: 52px; transform: translateX(-50%); white-space: nowrap; opacity: 0; transition: opacity 180ms; pointer-events: none; background: var(--bg-sidebar); border: 1px solid var(--border); border-radius: 999px; padding: 2px 9px; font-family: var(--data); font-size: .7rem; color: var(--text-primary); }
+.stack:hover .cap { opacity: 1; }
 .map-stats { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 500; display: flex; gap: 1.5rem; background: var(--bg-sidebar); border: 1px solid var(--border); border-radius: 12px; padding: .6rem 1.2rem; font-family: var(--data); }
 .map-stats b { font-family: var(--serif); font-size: 1.2rem; display: block; }
 .map-stats span { font-size: .6rem; letter-spacing: .1em; color: var(--text-secondary); }

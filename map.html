@@ -19,8 +19,11 @@
   });
   // One stack of up to 3 thumbnails per album; a click opens that album on the photos page
   ALBUMS.forEach(a => {
-    const pics = a.photos.slice(0, 3).map(([f], i) => `<img src="photos/${f}" alt="" style="--i:${i}">`).reverse().join('');
-    L.marker(a.at, { icon: L.divIcon({ className: 'stack', html: pics, iconSize: [32, 40], iconAnchor: [16, 20] }), title: `${a.title} · ${a.photos.length} photo(s)` })
+    const top = a.photos.slice(0, 3), mid = (top.length - 1) / 2;
+    // --i: depth in the stack, --p: position in the fan (-1, 0, 1)
+    const pics = top.map(([f], i) => `<img src="photos/${f}" alt="" style="--i:${i};--p:${i - mid}">`).reverse().join('')
+      + `<span class="cap">${a.title} · ${a.photos.length} photo${a.photos.length > 1 ? 's' : ''}</span>`;
+    L.marker(a.at, { icon: L.divIcon({ className: 'stack', html: pics, iconSize: [32, 40], iconAnchor: [16, 20] }), alt: a.title })
       .on('click', () => location.href = 'photos.html#' + a.title.toLowerCase().replace(/\W+/g, '-')).addTo(map);
   });
 </script>
