@@ -2,15 +2,20 @@
 <h1>Photos</h1>
 <p class="lead">Nights out with friends and a few stops along the way.</p>
 <div id="albums"></div>
+<dialog id="viewer" style="padding:0;border:0;background:transparent;max-width:92vw"><img id="viewimg" alt="" style="display:block;max-width:92vw;max-height:82vh;border-radius:8px"></dialog>
+<script src="photos.js"></script>
 <script>
-  // [title, where, [[file in photos/, description]]]; photos are stripped of GPS/EXIF before they are added
-  const ALBUMS = [
-    ['Namur', 'Belgium', [['namur-1.jpg', 'Two friends in sunglasses at a student party'], ['namur-2.jpg', 'Four friends at night in the street'],
-      ['namur-3.jpg', 'Four friends outside a bar at night'], ['namur-4.jpg', 'Three friends at a party'], ['namur-5.jpg', 'Two friends in front of a stone wall']]],
-    ['Lac du Mont-Cenis', 'Alps, France · on the road to Turin', [['mont-cenis.jpg', 'Friends looking over the Lac du Mont-Cenis']]],
-  ];
-  document.getElementById('albums').innerHTML = ALBUMS.map(([t, w, ps]) =>
-    `<h2>${t}</h2><div class="muted data" style="font-size:.8rem">${w}</div><div class="photos">${ps.map(([f, alt]) =>
-      `<a href="photos/${f}"><img src="photos/${f}" alt="${alt}" loading="lazy"></a>`).join('')}</div>`).join('');
+  const years = [...new Set(ALBUMS.map(a => a.year))].sort((x, y) => y - x);
+  document.getElementById('albums').innerHTML = years.map(y => `<h2>${y}</h2>` + ALBUMS.filter(a => a.year === y).map(a =>
+    `<h3 id="${a.title.toLowerCase().replace(/\W+/g, '-')}">${a.title}</h3><div class="muted data" style="font-size:.8rem">${a.where}</div><div class="photos">${a.photos.map(([f, alt]) =>
+      `<a href="photos/${f}"><img src="photos/${f}" alt="${alt}" loading="lazy"></a>`).join('')}</div>`).join('')).join('');
+  // Open a photo in a viewer at a reasonable size; click anywhere or Esc to close
+  const viewer = document.getElementById('viewer');
+  document.getElementById('albums').addEventListener('click', e => {
+    const a = e.target.closest('a'); if (!a) return;
+    e.preventDefault(); const img = a.querySelector('img');
+    document.getElementById('viewimg').src = a.href; document.getElementById('viewimg').alt = img.alt; viewer.showModal();
+  });
+  viewer.addEventListener('click', () => viewer.close());
 </script>
 </main><script src="nav.js"></script></body></html>

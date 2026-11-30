@@ -6,6 +6,7 @@ const BODY = {
   weight: { value: 71.9, date: '2026-10-17', note: 'last weigh-in' },
   bodyFat: null, // needs a body-composition scale (Garmin Index S2 or Withings)
   muscle: null, // same
-  ffmi: null, // needs body fat + height
+  ffmi: null, // computed on the page from weight, body fat and height
+  height: 1.75, // m, given by Philippe
   sleep: { minutes: 289, score: 28, date: '2026-11-29' }, // wake date of the last night
 };

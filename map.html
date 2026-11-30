@@ -1,12 +1,27 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Map</title><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&display=swap"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script><script>try{document.documentElement.classList.toggle('light',localStorage.getItem('theme')==='light')}catch(e){}</script></head><body><main>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Map</title><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&display=swap"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script><script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js" integrity="sha384-Ukv1p/xTma6P4/2bY5KzWBw+ydSpXmhCMtyciIQVDJ1RmOxtCYNMF1uXT9T63H67" crossorigin="anonymous"></script><script>try{document.documentElement.classList.toggle('light',localStorage.getItem('theme')==='light')}catch(e){}</script></head><body><main>
 <div id="map"></div>
-<div class="map-stats"><div><b id="n">0</b><span>PLACES</span></div></div>
+<div class="map-stats"><div><b id="n">0</b><span>COUNTRIES</span></div><div><b>195</b><span>TOTAL</span></div></div>
+<script src="photos.js"></script>
 <script>
-  // Places visited: [name, lat, lng]
-  const places = [['Namur', 50.4674, 4.8718], ['Lac du Mont-Cenis', 45.2386, 6.9245]];
-  const map = L.map('map', { zoomControl: false }).setView([30, 10], 2);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map);
-  places.forEach(([n, a, b]) => L.circleMarker([a, b], { radius: 6, color: '#e8b880' }).bindTooltip(n).addTo(map));
-  document.getElementById('n').textContent = places.length;
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const visited = new Set(ALBUMS.map(a => a.country));
+  const map = L.map('map', { zoomControl: false, attributionControl: false, minZoom: 2, maxZoom: 8, zoomSnap: 0.25 });
+  // Frame the places (not whole countries: France includes overseas territories)
+  map.fitBounds(L.latLngBounds(ALBUMS.map(a => a.at)).pad(4), { maxZoom: 5 });
+  fetch('data/countries-110m.json').then(r => r.json()).then(world => {
+    const geo = topojson.feature(world, world.objects.countries);
+    // Drop Antarctica; move the bits of Russia and Fiji past 180°E so they don't draw a band across the map
+    const wrap = c => typeof c[0] === 'number' ? (c[0] < -100 ? [c[0] + 360, c[1]] : c) : c.map(wrap);
+    geo.features = geo.features.filter(f => f.id !== '010').map(f => ['643', '242'].includes(f.id) ? { ...f, geometry: { ...f.geometry, coordinates: wrap(f.geometry.coordinates) } } : f);
+    L.geoJSON(geo, { style: f => ({
+      fillColor: visited.has(f.id) ? css('--text-primary') : css('--bg-hover'), fillOpacity: 1, color: css('--bg'), weight: 1.2 }) }).addTo(map);
+    document.getElementById('n').textContent = visited.size;
+  });
+  // One stack of up to 3 thumbnails per album; a click opens that album on the photos page
+  ALBUMS.forEach(a => {
+    const pics = a.photos.slice(0, 3).map(([f], i) => `<img src="photos/${f}" alt="" style="--i:${i}">`).reverse().join('');
+    L.marker(a.at, { icon: L.divIcon({ className: 'stack', html: pics, iconSize: [32, 40], iconAnchor: [16, 20] }), title: `${a.title} · ${a.photos.length} photo(s)` })
+      .on('click', () => location.href = 'photos.html#' + a.title.toLowerCase().replace(/\W+/g, '-')).addTo(map);
+  });
 </script>
 </main><script src="nav.js"></script></body></html>
