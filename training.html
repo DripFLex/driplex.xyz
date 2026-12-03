@@ -40,6 +40,7 @@ main { max-width: 880px; } /* wider than other pages so the body stats and the s
 .rows summary::after { content: '›'; color: var(--text-secondary); transition: transform .15s; }
 .rows details[open] summary::after { transform: rotate(90deg); }
 .rows summary:hover .t { text-decoration: underline; text-decoration-color: var(--accent-line); }
+button.more { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; font-size: .9rem; }
 .det { padding: .25rem 0 1rem; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
 .tile { border: 1px solid var(--border); border-radius: 10px; padding: .7rem .9rem; display: flex; flex-direction: column; gap: .35rem; font-family: var(--data); }
@@ -74,6 +75,7 @@ main { max-width: 880px; } /* wider than other pages so the body stats and the s
 </div>
 <div class="label">Sessions</div>
 <ul class="rows" id="last"></ul>
+<button type="button" class="more" id="showall" aria-expanded="false" aria-controls="last"></button>
 <script src="activities.js"></script>
 <script src="body.js"></script>
 <script src="details.js"></script>
@@ -142,10 +144,21 @@ main { max-width: 880px; } /* wider than other pages so the body stats and the s
     if (x.ex) html += `<div class="tile full"><span>Exercises</span><ul class="ex">${x.ex.map(([n, a, kg, r]) => `<li><span>${n}</span><span class="d">${kg == null ? a : `${a} sets · top ${kg} kg × ${r}`}</span></li>`).join('')}</ul></div>`;
     return `<div class="tiles">${html}</div>`;
   };
-  document.getElementById('last').innerHTML = A.map(a => {
+  const SHOWN = 5; // newest first; the rest stay hidden until "Show all"
+  document.getElementById('last').innerHTML = A.map((a, i) => {
     const row = `<span class="t">${sportIcon(a[1])} ${sportName(a[1])}</span><span class="fill"></span><span class="d">${actLine(a)}</span>`, body = more(a);
-    return body ? `<li><details><summary>${row}</summary><div class="det">${body}</div></details></li>` : `<li><div>${row}</div></li>`;
+    return `<li${i >= SHOWN ? ' hidden' : ''}>${body ? `<details><summary>${row}</summary><div class="det">${body}</div></details>` : `<div>${row}</div>`}</li>`;
   }).join('');
+  const toggle = document.getElementById('showall');
+  if (A.length > SHOWN) {
+    const label = open => toggle.textContent = open ? 'Show less ↑' : `Show all ${A.length} sessions ↓`;
+    label(false);
+    toggle.onclick = () => {
+      const open = toggle.getAttribute('aria-expanded') !== 'true';
+      document.querySelectorAll('#last > li').forEach((li, i) => li.hidden = !open && i >= SHOWN);
+      toggle.setAttribute('aria-expanded', open); label(open);
+    };
+  } else toggle.remove();
 
   // Training load (TrainingPeaks-style): exponential 42-day and 7-day averages of daily minutes
   {
