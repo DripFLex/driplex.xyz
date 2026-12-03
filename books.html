@@ -4,22 +4,17 @@
 <div class="label">Currently reading</div>
 <div class="reading" id="reading"></div>
 <div id="byyear"></div>
+<script src="books.js"></script>
 <script>
-  // status 'reading' or the year it was finished; rating 1-5 once finished; cover = Open Library cover id
-  const BOOKS = [
-    { title: "L'art subtil de s'en foutre", author: 'Mark Manson', cover: 13225684, status: 'reading' },
-    { title: 'Des fleurs pour Algernon', author: 'Daniel Keyes', cover: 12947693, status: 'reading' },
-  ];
-  const img = b => `<img src="https://covers.openlibrary.org/b/id/${b.cover}-M.jpg" alt="${b.title}, ${b.author}" loading="lazy">`;
   const done = BOOKS.filter(b => b.status !== 'reading');
   document.getElementById('bookcount').textContent = `${BOOKS.length} books · ${done.length} finished`;
-  document.getElementById('reading').innerHTML = BOOKS.filter(b => b.status === 'reading').map(b =>
-    `<div class="rbook">${img(b)}<b>${b.title}</b><span>${b.author}</span></div>`).join('');
+  document.getElementById('reading').innerHTML = reading.map(b =>
+    `<div class="rbook">${coverImg(b)}<b>${b.title}</b><span>${b.author}</span></div>`).join('');
   const years = [...new Set(done.map(b => b.status))].sort((a, b) => b - a);
   document.getElementById('byyear').innerHTML = years.map(y => {
     const list = done.filter(b => b.status === y);
     return `<div class="label">${y} · ${list.length} book${list.length > 1 ? 's' : ''}</div><ul class="booklist">${list.map(b =>
-      `<li>${img(b)}<div><b>${b.title}</b><span>${b.author}</span></div><span class="stars">${'★'.repeat(b.rating || 0)}</span></li>`).join('')}</ul>`;
+      `<li>${coverImg(b)}<div><b>${b.title}</b><span>${b.author}</span></div><span class="stars">${'★'.repeat(b.rating || 0)}</span></li>`).join('')}</ul>`;
   }).join('');
 </script>
 <style>

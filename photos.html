@@ -3,11 +3,11 @@
 <p class="lead">Nights out with friends and a few stops along the way.</p>
 <div id="albums"></div>
 <dialog id="viewer" style="padding:0;border:0;background:transparent;max-width:92vw"><img id="viewimg" alt="" style="display:block;max-width:92vw;max-height:82vh;border-radius:8px"></dialog>
-<script src="photos.js"></script>
+<script src="photos.js?v=2"></script>
 <script>
   const years = [...new Set(ALBUMS.map(a => a.year))].sort((x, y) => y - x);
   document.getElementById('albums').innerHTML = years.map(y => `<h2>${y}</h2>` + ALBUMS.filter(a => a.year === y).map(a =>
-    `<h3 id="${a.title.toLowerCase().replace(/\W+/g, '-')}">${a.title}</h3><div class="muted data" style="font-size:.8rem">${a.where}</div><div class="photos">${a.photos.map(([f, alt]) =>
+    `<h3 id="${slug(a.title)}">${a.title}</h3><div class="muted data" style="font-size:.8rem">${a.where}</div><div class="photos">${a.photos.map(([f, alt]) =>
       `<a href="photos/${f}"><img src="photos/${f}" alt="${alt}" loading="lazy"></a>`).join('')}</div>`).join('')).join('');
   // Open a photo in a viewer at a reasonable size; click anywhere or Esc to close
   const viewer = document.getElementById('viewer');

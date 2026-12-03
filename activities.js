@@ -1,5 +1,5 @@
-// 2026 sessions (Strava history up to Nov 7, then Garmin + Hevy): [date, sport, duration in s, distance in km]
-// New sessions are appended daily from Garmin + Hevy (see README, Daily data sync); keep its format.
+// All sessions, newest first (Strava history up to 2026-11-07, then Garmin + Hevy): [date, sport, duration in s, distance in km]
+// The daily sync inserts new sessions in date order (see README, Daily data sync); keep its format.
 const W = 'WeightTraining';
 const ACTIVITIES = [
   ['2026-11-28','Run',2444,5.54],['2026-11-25',W,2875,0],
@@ -28,5 +28,6 @@ const sportName = s => (SPORT[s] || [s])[0];
 const sportIcon = s => (SPORT[s] || [, '•'])[1];
 const fmtDur = s => { const m = Math.round(s / 60); return (m >= 60 ? Math.floor(m / 60) + 'h ' : '') + m % 60 + 'm'; };
 console.assert(fmtDur(7170) === '2h 0m' && fmtDur(3599) === '1h 0m' && fmtDur(2171) === '36m', 'fmtDur');
-const fmtDate = d => new Date(d + 'T12:00').toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' });
+const fmtDate = d => new Date(d + 'T12:00').toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short',
+  ...(d.slice(0, 4) !== String(new Date().getFullYear()) && { year: 'numeric' }) }); // year only when it isn't this one
 const actLine = ([d, s, t, km]) => [fmtDate(d), fmtDur(t), km ? km.toFixed(1) + 'km' : ''].filter(Boolean).join(' · ');

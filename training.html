@@ -55,7 +55,7 @@ button.more { background: none; border: 0; padding: 0; cursor: pointer; font: in
 .ex .d { font-family: var(--data); font-size: .8rem; color: var(--text-secondary); white-space: nowrap; }
 </style>
 <script>try{document.documentElement.classList.toggle('light',localStorage.getItem('theme')==='light')}catch(e){}</script></head><body><main>
-<h1>2026 Training</h1>
+<h1 id="title">Training</h1>
 <p class="lead">Training log · Strava history, now synced from Garmin &amp; Hevy</p>
 <div class="bodyrow"><div><div class="stats" id="body"></div><div class="muted data" style="font-size:.7rem">Garmin · hover a value for its date</div></div>
   <div class="todaycard"><div class="label" id="sleepLabel">Today</div><div class="stats" id="sleep"></div></div></div>
@@ -81,7 +81,9 @@ button.more { background: none; border: 0; padding: 0; cursor: pointer; font: in
 <script src="details.js"></script>
 <script>
   const today = new Date().toLocaleDateString('en-CA'); // local date, not UTC
-  const A = ACTIVITIES.filter(a => a[0].startsWith('2026-')), sum = f => A.reduce((s, a) => s + f(a), 0);
+  const Y = today.slice(0, 4); // the page shows the current year; the session list and load chart use all history
+  document.getElementById('title').textContent = Y + ' Training';
+  const A = ACTIVITIES.filter(a => a[0].startsWith(Y + '-')), sum = f => A.reduce((s, a) => s + f(a), 0);
   const runs = A.filter(a => a[1] === 'Run');
   document.getElementById('stats').innerHTML = [
     [A.length, 'SESSIONS'], [Math.round(sum(a => a[2]) / 3600) + 'h', 'TOTAL TIME'],
@@ -98,28 +100,31 @@ button.more { background: none; border: 0; padding: 0; cursor: pointer; font: in
     if (sl.date !== today) document.getElementById('sleepLabel').textContent = 'Last night · ' + fmtDate(sl.date);
     document.getElementById('sleep').innerHTML = `<div><b>${fmtDur(sl.minutes * 60).replace(/ /g, '')}</b><span>SLEEP</span></div><div><b>${sl.score}</b><span>SLEEP SCORE</span></div>`;
   } else document.querySelector('.todaycard').remove();
-  document.getElementById('count').textContent = A.length + ' activities in 2026';
+  document.getElementById('count').textContent = A.length + ' activities in ' + Y;
 
-  // Minutes per day -> 5 colour levels, weeks from Mon 2025-12-29 to 2026-12-31
+  // Minutes per day -> 5 colour levels, 53 weeks starting on the Monday on or before Jan 1
+  // shortcut: 53 columns miss Dec 31 when a leap year starts on a Sunday (next: 2040), add a column then
   const perDay = {}; A.forEach(([d, , t]) => perDay[d] = (perDay[d] || 0) + t / 60);
-  const start = new Date('2025-12-29T12:00'), cells = [];
+  const jan1 = new Date(+Y, 0, 1, 12), start = new Date(jan1), cells = [];
+  start.setDate(1 - (jan1.getDay() + 6) % 7);
   for (let i = 0; i < 53 * 7; i++) {
     const d = new Date(start); d.setDate(d.getDate() + i);
     const k = d.toLocaleDateString('en-CA'), m = perDay[k] || 0;
     const l = !m ? 0 : m < 30 ? 1 : m < 60 ? 2 : m < 90 ? 3 : 4;
-    cells.push(`<i class="${k === today ? 'today' : ''}" title="${k}${m ? ' · ' + Math.round(m) + ' min' : ''}" style="background:var(--t${l});${k > today ? 'opacity:.35;' : ''}${k.startsWith('2026') ? '' : 'visibility:hidden'}"></i>`);
+    cells.push(`<i class="${k === today ? 'today' : ''}" title="${k}${m ? ' · ' + Math.round(m) + ' min' : ''}" style="background:var(--t${l});${k > today ? 'opacity:.35;' : ''}${k.startsWith(Y) ? '' : 'visibility:hidden'}"></i>`);
   }
   document.getElementById('heat').innerHTML = cells.join('');
   // Whole days, not ms: a DST hour must not move a month label to the previous week
 
   // Month names sit above the week column that holds the 1st; bars are hours per month
-  const names = Array.from({ length: 12 }, (_, i) => new Date(2026, i, 1).toLocaleDateString('en-US', { month: 'short' }));
+  const names = Array.from({ length: 12 }, (_, i) => new Date(+Y, i, 1).toLocaleDateString('en-US', { month: 'short' }));
+  const dayIdx = d => Math.round((d - start) / 864e5);
   document.getElementById('months').innerHTML = names.map((n, i) =>
-    `<span style="grid-column:${Math.floor(Math.round((new Date(2026, i, 1, 12) - start) / 864e5) / 7) + 1}">${n}</span>`).join('');
-  console.assert(document.querySelector('#months span:nth-child(6)').style.gridColumn.startsWith('23'), 'Jun label must sit over the week of Jun 1 (col 23)');
+    `<span style="grid-column:${Math.floor(dayIdx(new Date(+Y, i, 1, 12)) / 7) + 1}">${n}</span>`).join('');
+  console.assert([5, 10].every(m => dayIdx(new Date(+Y, m, 1, 12)) % 7 === (new Date(+Y, m, 1).getDay() + 6) % 7), 'day index must stay on its weekday across DST');
   const hours = names.map((_, i) => sum(a => +a[0].slice(5, 7) === i + 1 ? a[2] : 0) / 3600), max = Math.max(...hours, 1);
   document.getElementById('bars').innerHTML = names.map((n, i) =>
-    `<div class="${today.startsWith('2026-' + String(i + 1).padStart(2, '0')) ? 'now' : ''}" title="${n} · ${hours[i].toFixed(1)}h"><i style="height:${hours[i] / max * 100}%"></i><span>${n}</span></div>`).join('');
+    `<div class="${today.startsWith(Y + '-' +String(i + 1).padStart(2, '0')) ? 'now' : ''}" title="${n} · ${hours[i].toFixed(1)}h"><i style="height:${hours[i] / max * 100}%"></i><span>${n}</span></div>`).join('');
 
   document.querySelectorAll('.tabs button').forEach(b => b.onclick = () =>
     document.querySelectorAll('.tabs button').forEach(x => {
@@ -129,8 +134,11 @@ button.more { background: none; border: 0; padding: 0; cursor: pointer; font: in
   // Each session row expands (native <details>) when there is something more to show
   const pace = (s, km) => { const p = Math.round(s / km); return `${Math.floor(p / 60)}:${String(p % 60).padStart(2, '0')} /km`; };
   const ZC = ['#6aa8e8', '#4fbf85', '#e8c34a', '#e8875a', '#e85a5a'];
+  const seen = new Set(); // DETAILS has one entry per date|sport: a second same-sport session that day gets none
   const more = ([d, sp, t, km]) => {
-    const x = DETAILS[d + '|' + sp] || {}, tiles = [['Duration', fmtDur(t)]];
+    const key = d + '|' + sp, x = (!seen.has(key) && DETAILS[key]) || {};
+    seen.add(key);
+    const tiles =[['Duration', fmtDur(t)]];
     if (km) tiles.push(['Distance', km.toFixed(1) + 'km']);
     if (sp === 'Run' && km) tiles.push(['Pace', pace(t, km)]);
     if (x.kcal) tiles.push(['Calories', x.kcal]);
@@ -145,13 +153,13 @@ button.more { background: none; border: 0; padding: 0; cursor: pointer; font: in
     return `<div class="tiles">${html}</div>`;
   };
   const SHOWN = 5; // newest first; the rest stay hidden until "Show all"
-  document.getElementById('last').innerHTML = A.map((a, i) => {
+  document.getElementById('last').innerHTML = ACTIVITIES.map((a, i) => {
     const row = `<span class="t">${sportIcon(a[1])} ${sportName(a[1])}</span><span class="fill"></span><span class="d">${actLine(a)}</span>`, body = more(a);
     return `<li${i >= SHOWN ? ' hidden' : ''}>${body ? `<details><summary>${row}</summary><div class="det">${body}</div></details>` : `<div>${row}</div>`}</li>`;
   }).join('');
   const toggle = document.getElementById('showall');
-  if (A.length > SHOWN) {
-    const label = open => toggle.textContent = open ? 'Show less ↑' : `Show all ${A.length} sessions ↓`;
+  if (ACTIVITIES.length > SHOWN) {
+    const label = open => toggle.textContent = open ? 'Show less ↑' : `Show all ${ACTIVITIES.length} sessions ↓`;
     label(false);
     toggle.onclick = () => {
       const open = toggle.getAttribute('aria-expanded') !== 'true';
@@ -163,14 +171,16 @@ button.more { background: none; border: 0; padding: 0; cursor: pointer; font: in
   // Training load (TrainingPeaks-style): exponential 42-day and 7-day averages of daily minutes
   {
     const C = { ctl: '#6aa8e8', atl: '#e8875a', tsb: '#4fbf85' }, day = 864e5;
-    const first = A.reduce((m, a) => a[0] < m ? a[0] : m, today), mins = {};
-    A.forEach(([d, , t]) => mins[d] = (mins[d] || 0) + t / 60);
-    const pts = []; let ctl = 0, atl = 0;
+    // Averages run over all history so they don't restart on Jan 1; the chart shows the last 365 days
+    const first = ACTIVITIES.reduce((m, a) => a[0] < m ? a[0] : m, today), mins = {};
+    ACTIVITIES.forEach(([d, , t]) => mins[d] = (mins[d] || 0) + t / 60);
+    let pts = [], ctl = 0, atl = 0;
     for (let t = new Date(first + 'T12:00'); ; t = new Date(+t + day)) {
       const k = t.toLocaleDateString('en-CA'); if (k > today) break;
       const L = mins[k] || 0; ctl += (L - ctl) / 42; atl += (L - atl) / 7;
       pts.push({ k, ctl, atl, tsb: ctl - atl });
     }
+    pts = pts.slice(-365);
     const vals = pts.flatMap(p => [p.ctl, p.atl, p.tsb]);
     const lo = Math.floor(Math.min(0, ...vals) / 20) * 20, hi = Math.ceil(Math.max(20, ...vals) / 20) * 20;
     const X0 = 40, X1 = 790, Y0 = 10, Y1 = 200;

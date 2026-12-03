@@ -8,5 +8,8 @@ class NoCache(http.server.SimpleHTTPRequestHandler):
         self.send_header('Cache-Control', 'no-cache')  # cheap: unchanged files still get a 304
         super().end_headers()
 
+    def list_directory(self, path):  # no folder listings: /photos/ must not reveal every file name
+        self.send_error(404)
+
 port, root = int(sys.argv[1]), sys.argv[2]
 http.server.ThreadingHTTPServer(('127.0.0.1', port), functools.partial(NoCache, directory=root)).serve_forever()

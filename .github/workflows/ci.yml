@@ -27,7 +27,7 @@ jobs:
           for f in files:
               text = f.read_text(encoding='utf-8')
               for ref in re.findall(r'''(?:href|src)=["']([^"'#]+)''', text) + re.findall(r"\['([\w-]+\.html)'", text):
-                  if '${' not in ref and not re.match(r'(https?:|mailto:|//)', ref) and not pathlib.Path(ref).exists():
+                  if '${' not in ref and not re.match(r'(https?:|mailto:|//)', ref) and not pathlib.Path(ref.split('?')[0]).exists():
                       bad.append(f'{f}: {ref}')
           print('\n'.join(bad) or f'OK: {len(files)} files checked')
           sys.exit(1 if bad else 0)

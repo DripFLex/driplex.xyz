@@ -14,7 +14,9 @@
   </div>
   <div>
     <div class="label">Currently reading</div>
-    <div class="books"><div class="book" title="L'art subtil de s'en foutre · Mark Manson"><img src="https://covers.openlibrary.org/b/id/13225684-M.jpg" alt="L'art subtil de s'en foutre, Mark Manson" loading="lazy"></div><div class="book" title="Des fleurs pour Algernon · Daniel Keyes"><img src="https://covers.openlibrary.org/b/id/12947693-M.jpg" alt="Des fleurs pour Algernon, Daniel Keyes" loading="lazy"></div></div>
+    <div class="books" id="reading"></div>
+    <script src="books.js"></script>
+    <script>document.getElementById('reading').innerHTML = reading.map(b => `<div class="book" title="${b.title} · ${b.author}">${coverImg(b)}</div>`).join('');</script>
     <a class="more" href="books.html">All books →</a>
   </div>
 </div>
