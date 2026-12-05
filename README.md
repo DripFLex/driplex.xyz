@@ -25,7 +25,7 @@ Then open http://localhost:8123. The map needs a server (it fetches the country 
 
 ## Daily data sync
 
-`sync.py` runs on the server every evening (cron, 21:05). It reads Garmin (`garminconnect`, tokens in `~/.garminconnect`) and Hevy (official API, Hevy Pro key in `~/.config/driplex/hevy.key`), looks back 7 days for sessions not on the site yet, refreshes body and sleep values, and commits `activities.js`, `details.js` and `body.js` to `main`. Only date, sport and numbers are published: no names, places or GPS. If a source fails, nothing is written. Log: `~/driplex-sync.log`.
+`sync.py` runs on the server every evening (cron `5 20 * * *`; the server clock is UTC, so 21:05 in Brussels in winter, 22:05 in summer). It reads Garmin (`garminconnect`, tokens in `~/.garminconnect`) and Hevy (official API, Hevy Pro key in `~/.config/driplex/hevy.key`), looks back 7 days for sessions not on the site yet, refreshes body and sleep values, and commits `activities.js`, `details.js` and `body.js` to `main`. Only date, sport and numbers are published: no names, places or GPS. If a source fails, nothing is written. Log: `~/driplex-sync.log`.
 
 - First setup: `~/driplex-venv/bin/python ~/driplex/sync.py --login` (Garmin email, password, MFA code; only the tokens are kept).
 - Check without writing: `sync.py --dry-run`; offline checks of the parsing and merge rules: `sync.py --self-test`.
