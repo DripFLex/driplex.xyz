@@ -287,14 +287,16 @@ def main(dry_run):
     print(f'{today}: {len(new)} new session(s): {new or "-"}; {len(details)} detail(s)')
     changed = [n for n, (t, _) in out.items() if t != read(n)[0]]
     print('changed:', changed or 'nothing')
-    if dry_run or not changed:
-        if dry_run:
-            print('details:', details)
-            print(out['body.js'][0])
+    if dry_run:
+        print('details:', details)
+        print(out['body.js'][0])
         return
     for n, (t, crlf) in out.items():
         write(n, t, crlf)
-    git('add', *changed)
+    git('add', *out)
+    # Ask git, not the files on disk: a run that wrote but failed to commit must be committed next time
+    if subprocess.run(['git', '-C', str(ROOT), 'diff', '--cached', '--quiet']).returncode == 0:
+        return
     git('commit', '-q', '-m', f'data: sync training {today}')
     git('push', '-q', 'origin', 'HEAD:main')
     print('pushed', git('rev-parse', '--short', 'HEAD').strip())

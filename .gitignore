@@ -1,4 +1,5 @@
 .env*
+__pycache__/
 
 # Photos are copied to the server only, never pushed (repo is public)
 photos/
