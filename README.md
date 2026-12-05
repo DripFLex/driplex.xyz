@@ -20,7 +20,8 @@ Then open http://localhost:8123. The map needs a server (it fetches the country 
 - `activities.js`: all sessions, newest first (Strava history up to 2026-11-07, then Garmin + Hevy), used by Home, Now and Training
 - `details.js`: per-session details (heart rate, zones, calories, elevation, cadence, power, Hevy exercises), keyed `date|sport`
 - `body.js`: VO2 max, resting HR, weight, body composition and last night's sleep shown on Training (`null` = no data, shown as —)
-- `serve.py`: the static server used on the home server (no-cache headers, no folder listings)
+- `serve.py`: the static server used on the home server: serves only site files (no dotfiles, scripts or folder listings), security headers (CSP, nosniff...), `404.html` for anything else
+- `404.html`, `robots.txt`, `favicon.svg`
 - `sync.py`: the daily Garmin + Hevy sync (see below)
 
 ## Daily data sync
@@ -39,4 +40,15 @@ The site runs on the home Ubuntu server `ai-server`, private to the tailnet for 
 - `tailscale serve --bg 8090` publishes it over HTTPS at the server's tailnet name.
 - Photos are copied by hand into `~/driplex/photos/` (git-ignored, the repo is public). Strip GPS/EXIF first.
 
-Going public (planned for 2027) would put a Cloudflare Tunnel in front of the same server.
+## Going public (planned for 2027)
+
+Already done: hardened `serve.py`, 404 page, page descriptions, no hard-coded domain, photos checked for GPS/EXIF.
+
+Still to do, in order:
+
+1. **Decide what stays public**: friends' consent for every photo that shows them; body data (weight, body fat, resting HR, sleep) on Training; social links. Remember the GitHub repo is public too, history included.
+2. **Domain**: buy it (Cloudflare Registrar is the simplest, since the tunnel lives there too) and add it to a Cloudflare account.
+3. **Cloudflare Tunnel** on ai-server: install `cloudflared`, `cloudflared tunnel login`, `cloudflared tunnel create site`, route the domain to `http://127.0.0.1:8090`, run it as a service. No port opened on the router; `serve.py` stays on 127.0.0.1. Tailscale Serve can keep running alongside.
+4. **Cloudflare settings**: SSL "Full", Always Use HTTPS, HSTS, cache the static files (the `no-cache` header still makes browsers check for the daily data).
+5. **Once the domain is known**: Open Graph tags (`og:title`, `og:image` need an absolute URL) and a `sitemap.xml` line in `robots.txt`.
+6. Optional: self-host the Space Grotesk font instead of Google Fonts (privacy: visitors' IPs go to Google otherwise); then drop `fonts.googleapis.com`/`fonts.gstatic.com` from the CSP in `serve.py`.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Daily training sync for driplex.xyz, run by cron on ai-server.
+"""Daily training sync for the site, run by cron on ai-server.
 
 Reads Garmin (garminconnect, tokens in ~/.garminconnect) and Hevy (official API, key in
 ~/.config/driplex/hevy.key), updates activities.js, details.js and body.js, then commits and pushes.

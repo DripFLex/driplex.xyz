@@ -1,15 +1,53 @@
-# Static server for ai-server: like `python3 -m http.server`, but tells browsers to
-# revalidate every file, so the daily data sync (activities.js, body.js...) shows up at once.
-# Usage: python3 serve.py PORT DIR  (bound to 127.0.0.1; Tailscale Serve sits in front)
-import functools, http.server, sys
+# Static server for ai-server: like `python3 -m http.server`, hardened for the public web.
+# Usage: python3 serve.py PORT DIR  (bound to 127.0.0.1; Tailscale Serve / Cloudflare Tunnel sit in front)
+import functools, http.server, os, sys
 
-class NoCache(http.server.SimpleHTTPRequestHandler):
+# Only site files are served: no dotfiles (.git, .github), no sync.py/serve.py/README, no folder listings.
+ALLOWED = {'.html', '.css', '.js', '.json', '.svg', '.jpg', '.jpeg', '.png', '.webp', '.txt', '.ico'}
+# Every third party the pages load from (book covers redirect to archive.org); anything else is blocked.
+CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net; "
+       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src https://fonts.gstatic.com; "
+       "img-src 'self' data: https://covers.openlibrary.org https://archive.org https://*.archive.org https://unpkg.com; connect-src 'self'; "
+       "object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'")
+HEADERS = {
+    'Cache-Control': 'no-cache',  # the daily data sync shows up at once; unchanged files still get a 304
+    'Content-Security-Policy': CSP,
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+}
+
+class Site(http.server.SimpleHTTPRequestHandler):
+    server_version, sys_version = 'web', ''  # don't advertise the Python version
+
     def end_headers(self):
-        self.send_header('Cache-Control', 'no-cache')  # cheap: unchanged files still get a 304
+        for k, v in HEADERS.items():
+            self.send_header(k, v)
         super().end_headers()
 
-    def list_directory(self, path):  # no folder listings: /photos/ must not reveal every file name
-        self.send_error(404)
+    def send_head(self):
+        path = self.translate_path(self.path)  # already strips ?query and resolves ..
+        if os.path.isdir(path):
+            path = os.path.join(path, 'index.html')
+        hidden = any(p.startswith('.') for p in os.path.relpath(path, self.directory).split(os.sep))
+        if hidden or os.path.splitext(path)[1].lower() not in ALLOWED or not os.path.isfile(path):
+            self.send_error(404)
+            return None
+        return super().send_head()
 
-port, root = int(sys.argv[1]), sys.argv[2]
-http.server.ThreadingHTTPServer(('127.0.0.1', port), functools.partial(NoCache, directory=root)).serve_forever()
+    def send_error(self, code, message=None, explain=None):
+        page = os.path.join(self.directory, '404.html')
+        if code != 404 or not os.path.isfile(page):
+            return super().send_error(code, message, explain)
+        with open(page, 'rb') as f:
+            body = f.read()
+        self.send_response(404)
+        self.send_header('Content-Type', 'text/html; charset=utf-8')
+        self.send_header('Content-Length', str(len(body)))
+        self.end_headers()
+        if self.command != 'HEAD':
+            self.wfile.write(body)
+
+if __name__ == '__main__':
+    port, root = int(sys.argv[1]), sys.argv[2]
+    http.server.ThreadingHTTPServer(('127.0.0.1', port), functools.partial(Site, directory=root)).serve_forever()

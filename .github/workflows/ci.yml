@@ -35,3 +35,12 @@ jobs:
       # Data-file parsing and merge rules of the nightly sync (stdlib only, no Garmin/Hevy access)
       - name: Sync self-test
         run: python3 sync.py --self-test
+      # serve.py must serve the site and nothing else (no .git, scripts, README, folder listings)
+      - name: Server check
+        run: |
+          python3 serve.py 8090 . & sleep 1
+          code() { curl -s -o /dev/null -w '%{http_code}' --path-as-is "http://127.0.0.1:8090$1"; }
+          for p in / /training.html /favicon.svg /robots.txt; do [ "$(code $p)" = 200 ] || { echo "FAIL $p"; exit 1; }; done
+          for p in /.git /.github/workflows/ci.yml /sync.py /serve.py /README.md /data/ /nope /../../etc/passwd; do [ "$(code $p)" = 404 ] || { echo "FAIL $p"; exit 1; }; done
+          curl -sI http://127.0.0.1:8090/ | grep -qi '^content-security-policy:' || { echo "FAIL: no CSP"; exit 1; }
+          echo OK
