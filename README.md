@@ -25,7 +25,7 @@ Then open http://localhost:8123. The map needs a server (it fetches the country 
 
 ## Daily data sync
 
-`sync.py` runs on the server every evening (cron `5 20 * * *`; the server clock is UTC, so 21:05 in Brussels in winter, 22:05 in summer). It reads Garmin (`garminconnect`, tokens in `~/.garminconnect`) and Hevy (official API, Hevy Pro key in `~/.config/driplex/hevy.key`), looks back 7 days for sessions not on the site yet, refreshes body and sleep values, and commits `activities.js`, `details.js` and `body.js` to `main`. Only date, sport and numbers are published: no names, places or GPS. If a source fails, nothing is written. Log: `~/driplex-sync.log`.
+`sync.py` runs on the server every evening (cron `5 20 * * *`; the server clock is UTC, so 21:05 in Brussels in winter, 22:05 in summer). It reads Garmin (`garminconnect`, tokens in `~/.garminconnect`) and Hevy (official API, Hevy Pro key in `~/.config/driplex/hevy.key`), looks back 7 days for sessions not on the site yet, refreshes body and sleep values, and commits `activities.js`, `details.js` and `body.js` to `main`. Only date, sport and numbers are published: no names, places or GPS. If a source fails, nothing is written. Log: `~/driplex-sync.log`; a failed run sends a phone notification through ntfy.sh (topic in `~/.config/driplex/ntfy-topic`). Garmin sessions are recognised by their id (`~/.config/driplex/seen.json`, not published).
 
 - First setup: `~/driplex-venv/bin/python ~/driplex/sync.py --login` (Garmin email, password, MFA code; only the tokens are kept).
 - Check without writing: `sync.py --dry-run`; offline checks of the parsing and merge rules: `sync.py --self-test`.
@@ -35,7 +35,7 @@ Then open http://localhost:8123. The map needs a server (it fetches the country 
 The site runs on the home Ubuntu server `ai-server`, private to the tailnet for now:
 
 - Checkout in `~/driplex`, with its git data moved to `~/.driplex.git` so `.git` is never served.
-- `crontab`: `*/15 * * * * cd /home/philippe/driplex && git pull -q --ff-only` picks up every push to `main`; `@reboot python3 /home/philippe/driplex/serve.py 8090 /home/philippe/driplex` starts the server on 127.0.0.1:8090.
+- `crontab`: `*/15 * * * * cd /home/philippe/driplex && git pull -q --rebase --autostash` picks up every push to `main`; `@reboot python3 /home/philippe/driplex/serve.py 8090 /home/philippe/driplex` starts the server on 127.0.0.1:8090.
 - `tailscale serve --bg 8090` publishes it over HTTPS at the server's tailnet name.
 - Photos are copied by hand into `~/driplex/photos/` (git-ignored, the repo is public). Strip GPS/EXIF first.
 
