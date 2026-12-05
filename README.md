@@ -50,5 +50,5 @@ Still to do, in order:
 2. **Domain**: driplex.xyz (registered at GoDaddy until 2027-11-07, DNS already on Cloudflare). Turn on auto-renew.
 3. **Cloudflare Tunnel**: already set up on ai-server and connected, but not routed, so nothing is public yet. `cloudflared` is in `~/.local/bin`, config and credentials in `~/.cloudflared/` (tunnel `driplex` → `http://127.0.0.1:8090`), started by `crontab` `@reboot`, log `~/cloudflared.log`. To go live: `~/.local/bin/cloudflared tunnel route dns driplex driplex.xyz`. To go back offline: delete the `driplex.xyz` DNS record in Cloudflare.
 4. **Cloudflare settings**: SSL "Full", Always Use HTTPS, HSTS, cache the static files (the `no-cache` header still makes browsers check for the daily data).
-5. **Once the domain is known**: Open Graph tags (`og:title`, `og:image` need an absolute URL) and a `sitemap.xml` line in `robots.txt`.
+5. **Before launch**: Open Graph tags (`og:image` needs an absolute URL, `https://driplex.xyz/...`) and a `sitemap.xml` line in `robots.txt`.
 6. Optional: self-host the Space Grotesk font instead of Google Fonts (privacy: visitors' IPs go to Google otherwise); then drop `fonts.googleapis.com`/`fonts.gstatic.com` from the CSP in `serve.py`.
