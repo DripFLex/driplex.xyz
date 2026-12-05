@@ -1,4 +1,4 @@
-# driplex personal site
+# Philippe Hennericy · personal site
 
 Static personal site (plain HTML/CSS/JS, no build step).
 
