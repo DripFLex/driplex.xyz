@@ -4,8 +4,8 @@ const BODY = {
   vo2max: { value: 42, date: '2026-12-05', note: 'Garmin running estimate' },
   restingHr: { value: 63, date: '2026-12-05', note: '14-day average' },
   weight: { value: 72.2, date: '2026-12-05', note: 'last weigh-in' },
-  bodyFat: null, // needs a body-composition scale (Garmin Index S2 or Withings)
-  muscle: null, // same
+  bodyFat: { value: 20.2, date: '2026-12-05', note: 'last full weigh-in' }, // Garmin Index S2; a weight-only weigh-in sends 0
+  muscle: { value: 32.0, date: '2026-12-05', note: 'last full weigh-in' }, // same weigh-in as bodyFat
   ffmi: null, // computed on the page from weight, body fat and height
   height: 1.75, // m, given by Philippe
   sleep: { minutes: 448, score: 83, date: '2026-12-05' }, // wake date of the last night
