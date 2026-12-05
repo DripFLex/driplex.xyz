@@ -1,0 +1,342 @@
+#!/usr/bin/env python3
+"""Daily training sync for driplex.xyz, run by cron on ai-server.
+
+Reads Garmin (garminconnect, tokens in ~/.garminconnect) and Hevy (official API, key in
+~/.config/driplex/hevy.key), updates activities.js, details.js and body.js, then commits and pushes.
+Publishes only dates, sport types and numbers: never activity names, places or GPS.
+If a source fails, nothing is written or pushed.
+
+  sync.py              sync, commit and push
+  sync.py --dry-run    show what would change, write nothing
+  sync.py --login      one-time Garmin login (asks for email, password and MFA code)
+  sync.py --self-test  check the file parsing and merge rules offline
+"""
+import datetime as dt
+import re
+import subprocess
+import sys
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+ROOT = Path(__file__).resolve().parent
+TZ = ZoneInfo('Europe/Brussels')
+TOKENS = Path('~/.garminconnect').expanduser()
+HEVY_KEY = Path('~/.config/driplex/hevy.key').expanduser()
+LOOKBACK_DAYS = 7  # a watch can sync days late
+W = 'WeightTraining'
+SPORTS = {'running': 'Run', 'treadmill_running': 'Run', 'trail_running': 'Run', 'track_running': 'Run',
+          'strength_training': W, 'cycling': 'Ride', 'road_biking': 'Ride', 'indoor_cycling': 'Ride',
+          'mountain_biking': 'Ride', 'padel': 'Padel', 'paddelball': 'Padel', 'walking': 'Walk', 'hiking': 'Hike'}
+
+
+# ---------- JS data files ----------
+
+def read(name):
+    raw = (ROOT / name).read_bytes().decode('utf-8')
+    return raw.replace('\r\n', '\n'), '\r\n' in raw
+
+
+def write(name, text, crlf):
+    (ROOT / name).write_bytes((text.replace('\n', '\r\n') if crlf else text).encode('utf-8'))
+
+
+def js(v):
+    if v is None:
+        return 'null'
+    if isinstance(v, str):
+        return "'" + v.replace('\\', '\\\\').replace("'", "\\'") + "'"
+    if isinstance(v, (list, tuple)):
+        return '[' + ', '.join(js(x) for x in v) + ']'
+    if isinstance(v, dict):
+        return '{ ' + ', '.join(f'{k}: {js(x)}' for k, x in v.items()) + ' }'
+    return str(v)
+
+
+def num(x, digits=1):
+    x = round(float(x), digits)
+    return int(x) if x == int(x) else x
+
+
+ACT_RE = re.compile(r"\['(\d{4}-\d\d-\d\d)',\s*(W|'[^']*'),\s*(\d+),\s*([\d.]+)\]")
+
+
+def parse_activities(text):
+    """[(date, sport, seconds, km_text)]; km stays text so untouched rows keep their exact value."""
+    return [(d, W if s == 'W' else s.strip("'"), int(t), km) for d, s, t, km in ACT_RE.findall(text)]
+
+
+def render_activities(text, acts):
+    acts = sorted(acts, key=lambda a: a[0], reverse=True)  # newest first; same-day order is kept
+    row = lambda a: f"['{a[0]}',{'W' if a[1] == W else js(a[1])},{a[2]},{a[3]}]"
+    lines = ['  ' + ','.join(row(a) for a in acts[i:i + 4]) + ',' for i in range(0, len(acts), 4)]
+    head = 'const ACTIVITIES = [\n'
+    start = text.index(head) + len(head)
+    end = text.index('];', start)
+    return text[:start] + '\n'.join(lines) + '\n' + text[end:]
+
+
+def km_text(meters):
+    return '0' if not meters else ('%.2f' % (meters / 1000)).rstrip('0').rstrip('.')
+
+
+def detail_keys(text):
+    return set(re.findall(r"^\s*'(\d{4}-\d\d-\d\d\|\w+)':", text, re.M))
+
+
+def render_details(text, new):
+    head = 'const DETAILS = {\n'
+    i = text.index(head) + len(head)
+    lines = ''.join(f"  '{k}': {js(v)},\n" for k, v in sorted(new.items(), reverse=True))
+    return text[:i] + lines + text[i:]
+
+
+BODY_RE = re.compile(r'^\s*(\w+): (null|[\d.]+|\{.*?\})', re.M)
+BODY_TEMPLATE = """// Body and recovery snapshot from Garmin, written daily by sync.py. null = no data yet: the page shows "—", never a guess.
+// value: number shown; date: day it was measured; note: how it was computed.
+const BODY = {{
+  vo2max: {vo2max},
+  restingHr: {restingHr},
+  weight: {weight},
+  bodyFat: {bodyFat}, // Garmin Index S2; a weight-only weigh-in sends 0, so this is the last full weigh-in
+  muscle: {muscle}, // same weigh-in as bodyFat
+  ffmi: null, // computed on the page from weight, body fat and height
+  height: {height}, // m, given by Philippe
+  sleep: {sleep}, // wake date of the last night
+}};
+"""
+
+
+def render_body(old_text, values):
+    """values: key -> dict, or None to keep the current value."""
+    old = dict(BODY_RE.findall(old_text))
+    keys = ['vo2max', 'restingHr', 'weight', 'bodyFat', 'muscle', 'height', 'sleep']
+    return BODY_TEMPLATE.format(**{k: js(values[k]) if values.get(k) else old.get(k, 'null') for k in keys})
+
+
+# ---------- merge rules ----------
+
+def already_there(acts, date, sport, secs):
+    """Garmin and Hevy log the same gym session, so one strength entry per day; other sports match on duration."""
+    if sport == W:
+        return any(a[0] == date and a[1] == W for a in acts)
+    return any(a[0] == date and a[1] == sport and abs(a[2] - secs) <= 60 for a in acts)
+
+
+def hevy_ex(workout):
+    """[exercise, working sets, top kg, best reps at that kg], [exercise, sets, null, reps] or [exercise, 'N min']."""
+    rows = []
+    for e in workout.get('exercises', []):
+        sets = [s for s in e.get('sets', []) if s.get('type') != 'warmup']
+        weights = [s['weight_kg'] for s in sets if s.get('weight_kg')]
+        if weights:
+            top = max(weights)
+            rows.append([e['title'], len(sets), num(top), max(s.get('reps') or 0 for s in sets if s.get('weight_kg') == top)])
+        elif any(s.get('reps') for s in sets):
+            rows.append([e['title'], len(sets), None, max(s.get('reps') or 0 for s in sets)])
+        elif sum(s.get('duration_seconds') or 0 for s in sets) >= 60:
+            rows.append([e['title'], f"{round(sum(s.get('duration_seconds') or 0 for s in sets) / 60)} min"])
+    return rows
+
+
+def sport_of(type_key):
+    if type_key in SPORTS:
+        return SPORTS[type_key]
+    return 'Swim' if 'swim' in type_key else ''.join(w.capitalize() for w in type_key.split('_'))
+
+
+# ---------- sources ----------
+
+def garmin():
+    from garminconnect import Garmin
+    g = Garmin()
+    g.login(str(TOKENS))
+    return g
+
+
+def hevy_workouts(since):
+    import requests
+    key, out, page = HEVY_KEY.read_text().strip(), [], 1
+    while True:
+        r = requests.get('https://api.hevyapp.com/v1/workouts', params={'page': page, 'pageSize': 10},
+                         headers={'api-key': key}, timeout=30)
+        r.raise_for_status()
+        j = r.json()
+        ws = j.get('workouts', [])
+        for w in ws:
+            w['_date'] = dt.datetime.fromisoformat(w['start_time']).astimezone(TZ).date().isoformat()
+        out += [w for w in ws if w['_date'] >= since]
+        if not ws or page >= j.get('page_count', 1) or min(w['_date'] for w in ws) < since:
+            return out
+        page += 1
+
+
+def collect(g, acts, keys, today):
+    since = (today - dt.timedelta(days=LOOKBACK_DAYS)).isoformat()
+    new, details = [], {}
+
+    for w in hevy_workouts(since):
+        secs = round((dt.datetime.fromisoformat(w['end_time']) - dt.datetime.fromisoformat(w['start_time'])).total_seconds())
+        if already_there(acts + new, w['_date'], W, secs):
+            continue
+        new.append((w['_date'], W, secs, '0'))
+        key = f"{w['_date']}|{W}"
+        if key not in keys and hevy_ex(w):
+            details[key] = {'ex': hevy_ex(w)}
+
+    for a in g.get_activities_by_date(since, today.isoformat()):
+        date, sport = a['startTimeLocal'][:10], sport_of(a['activityType']['typeKey'])
+        secs, key = round(a['duration']), f"{a['startTimeLocal'][:10]}|{sport_of(a['activityType']['typeKey'])}"
+        hr = [round(a['averageHR']), round(a['maxHR'])] if a.get('averageHR') and a.get('maxHR') else None
+        if sport == W and (date, W) in [(n[0], n[1]) for n in new]:
+            # Hevy already added today's gym session in this run: add the watch's heart rate and calories to it
+            if key in details:
+                details[key] = {**({'hr': hr} if hr else {}), **({'kcal': round(a['calories'])} if a.get('calories') else {}), **details[key]}
+            continue
+        if already_there(acts + new, date, sport, secs):
+            continue
+        new.append((date, sport, secs, '0' if sport == W else km_text(a.get('distance'))))
+        if key in keys or key in details:
+            continue  # second same-sport session that day: the page shows details for the first one only
+        d = {}
+        if hr:
+            d['hr'] = hr
+        if sport != W and a.get('elevationGain') is not None:
+            d['elev'] = round(a['elevationGain'])
+        if sport == 'Run' and a.get('averageRunningCadenceInStepsPerMinute'):
+            d['cadence'] = round(a['averageRunningCadenceInStepsPerMinute'])
+        if a.get('avgPower'):
+            d['power'] = round(a['avgPower'])
+        if a.get('calories'):
+            d['kcal'] = round(a['calories'])
+        zones = sorted(g.get_activity_hr_in_timezones(a['activityId']) or [], key=lambda z: z['zoneNumber'])[:5]
+        total = sum(z.get('secsInZone') or 0 for z in zones)
+        if total and len(zones) == 5:
+            d['zones'], d['zoneSrc'] = [round((z.get('secsInZone') or 0) * 100 / total) for z in zones], 'watch'
+        if d:
+            details[key] = d
+    return new, details
+
+
+def body_values(g, today):
+    v = {}
+    ts = g.get_training_status(today.isoformat()) or {}
+    vo2 = ((ts.get('mostRecentVO2Max') or {}).get('generic') or {})
+    if vo2.get('vo2MaxValue'):
+        v['vo2max'] = {'value': num(vo2['vo2MaxValue']), 'date': vo2.get('calendarDate', today.isoformat()), 'note': 'Garmin running estimate'}
+
+    rhr = []
+    for i in range(21):  # mean of the last 14 days that have a value
+        day = (today - dt.timedelta(days=i)).isoformat()
+        m = ((g.get_rhr_day(day) or {}).get('allMetrics') or {}).get('metricsMap', {}).get('WELLNESS_RESTING_HEART_RATE') or []
+        rhr += [x['value'] for x in m if x.get('value')]
+        if len(rhr) >= 14:
+            break
+    if rhr:
+        v['restingHr'] = {'value': round(sum(rhr[:14]) / len(rhr[:14])), 'date': today.isoformat(), 'note': '14-day average'}
+
+    w = g.get_weigh_ins((today - dt.timedelta(days=365)).isoformat(), today.isoformat()) or {}
+    weighs = sorted((m for d in w.get('dailyWeightSummaries', []) for m in d.get('allWeightMetrics', [])),
+                    key=lambda m: m.get('timestampGMT') or m.get('date') or 0)
+    if weighs:
+        last = weighs[-1]
+        v['weight'] = {'value': num(last['weight'] / 1000), 'date': last['calendarDate'], 'note': 'last weigh-in'}
+    month_ago = (today - dt.timedelta(days=30)).isoformat()
+    full = [m for m in weighs if (m.get('bodyFat') or 0) > 0 and (m.get('muscleMass') or 0) > 0 and m['calendarDate'] >= month_ago]
+    if full:
+        f = full[-1]
+        v['bodyFat'] = {'value': num(f['bodyFat']), 'date': f['calendarDate'], 'note': 'last full weigh-in'}
+        v['muscle'] = {'value': num(f['muscleMass'] / 1000), 'date': f['calendarDate'], 'note': 'last full weigh-in'}
+
+    for day in (today, today - dt.timedelta(days=1)):  # tonight's sleep may not be synced yet
+        s = (g.get_sleep_data(day.isoformat()) or {}).get('dailySleepDTO') or {}
+        if s.get('sleepTimeSeconds'):
+            score = ((s.get('sleepScores') or {}).get('overall') or {}).get('value')
+            v['sleep'] = {'minutes': round(s['sleepTimeSeconds'] / 60), 'score': score, 'date': s.get('calendarDate', day.isoformat())}
+            break
+    return v
+
+
+# ---------- main ----------
+
+def git(*args):
+    return subprocess.run(['git', '-C', str(ROOT), *args], check=True, capture_output=True, text=True).stdout
+
+
+def main(dry_run):
+    today = dt.datetime.now(TZ).date()
+    if not dry_run:
+        git('pull', '-q', '--ff-only')
+    act_text, act_crlf = read('activities.js')
+    det_text, det_crlf = read('details.js')
+    body_text, body_crlf = read('body.js')
+    acts, keys = parse_activities(act_text), detail_keys(det_text)
+
+    g = garmin()
+    new, details = collect(g, acts, keys, today)
+    out = {'activities.js': (render_activities(act_text, acts + new) if new else act_text, act_crlf),
+           'details.js': (render_details(det_text, details) if details else det_text, det_crlf),
+           'body.js': (render_body(body_text, body_values(g, today)), body_crlf)}
+
+    # Check before writing: every session kept, sorted, and every new detail matches a session
+    after = parse_activities(out['activities.js'][0])
+    assert len(after) == len(acts) + len(new), 'activity count'
+    assert [a[0] for a in after] == sorted((a[0] for a in after), reverse=True), 'activities not sorted'
+    assert all(any(f'{a[0]}|{a[1]}' == k for a in after) for k in details), 'detail without a session'
+    assert len(BODY_RE.findall(out['body.js'][0])) == 8, 'body.js keys'
+
+    print(f'{today}: {len(new)} new session(s): {new or "-"}; {len(details)} detail(s)')
+    changed = [n for n, (t, _) in out.items() if t != read(n)[0]]
+    print('changed:', changed or 'nothing')
+    if dry_run or not changed:
+        if dry_run:
+            print('details:', details)
+            print(out['body.js'][0])
+        return
+    for n, (t, crlf) in out.items():
+        write(n, t, crlf)
+    git('add', *changed)
+    git('commit', '-q', '-m', f'data: sync training {today}')
+    git('push', '-q', 'origin', 'HEAD:main')
+    print('pushed', git('rev-parse', '--short', 'HEAD').strip())
+
+
+def login():
+    from getpass import getpass
+    from garminconnect import Garmin
+    g = Garmin(input('Garmin email: '), getpass('Garmin password: '), prompt_mfa=lambda: input('MFA code: '))
+    TOKENS.mkdir(mode=0o700, exist_ok=True)
+    g.login(str(TOKENS))
+    print('Logged in; tokens saved in', TOKENS)
+
+
+def self_test():
+    text, _ = read('activities.js')
+    acts = parse_activities(text)
+    assert acts and render_activities(render_activities(text, acts), acts) == render_activities(text, acts), 'stable render'
+    late = ('2026-11-26', 'Run', 1800, km_text(4012))
+    assert late[3] == '4.01' and km_text(5000) == '5' and km_text(None) == '0'
+    out = parse_activities(render_activities(text, acts + [late]))
+    assert len(out) == len(acts) + 1 and out.index(late) < [a[0] for a in out].index('2026-11-25'), 'late session lands at its date'
+    assert already_there([('2026-12-04', W, 2600, '0')], '2026-12-04', W, 3600), 'one gym session per day'
+    assert already_there([('2026-12-05', 'Run', 1938, '5.01')], '2026-12-05', 'Run', 1990)
+    assert not already_there([('2026-12-05', 'Run', 1938, '5.01')], '2026-12-05', 'Run', 3000), 'second run that day is new'
+    w = {'exercises': [{'title': "Pull'up", 'sets': [{'type': 'warmup', 'weight_kg': 50, 'reps': 20},
+                                                    {'type': 'normal', 'weight_kg': 40, 'reps': 10}, {'type': 'normal', 'weight_kg': 45, 'reps': 8},
+                                                    {'type': 'normal', 'weight_kg': 45, 'reps': 9}]},
+                       {'title': 'Plank', 'sets': [{'type': 'normal', 'duration_seconds': 90}]},
+                       {'title': 'Dips', 'sets': [{'type': 'normal', 'reps': 12}]}]}
+    assert hevy_ex(w) == [["Pull'up", 3, 45, 9], ['Plank', '2 min'], ['Dips', 1, None, 12]], hevy_ex(w)
+    assert js(hevy_ex(w)[0]) == "['Pull\\'up', 3, 45, 9]"
+    assert sport_of('running') == 'Run' and sport_of('open_water_swimming') == 'Swim' and sport_of('yoga') == 'Yoga'
+    body, _ = read('body.js')
+    kept = render_body(body, {'sleep': {'minutes': 400, 'score': 70, 'date': '2026-12-06'}})
+    assert "sleep: { minutes: 400, score: 70, date: '2026-12-06' }" in kept and len(BODY_RE.findall(kept)) == 8
+    assert dict(BODY_RE.findall(kept))['weight'] == dict(BODY_RE.findall(body))['weight'], 'missing source keeps the old value'
+    det, _ = read('details.js')
+    assert "'2099-01-01|Run': { hr: [150, 170] }," in render_details(det, {'2099-01-01|Run': {'hr': [150, 170]}})
+    print('self-test ok')
+
+
+if __name__ == '__main__':
+    arg = sys.argv[1] if len(sys.argv) > 1 else ''
+    {'--login': login, '--self-test': self_test}.get(arg, lambda: main(arg == '--dry-run'))()

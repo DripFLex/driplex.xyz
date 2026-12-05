@@ -21,10 +21,14 @@ Then open http://localhost:8123. The map needs a server (it fetches the country 
 - `details.js`: per-session details (heart rate, zones, calories, elevation, cadence, power, Hevy exercises), keyed `date|sport`
 - `body.js`: VO2 max, resting HR, weight, body composition and last night's sleep shown on Training (`null` = no data, shown as —)
 - `serve.py`: the static server used on the home server (no-cache headers, no folder listings)
+- `sync.py`: the daily Garmin + Hevy sync (see below)
 
 ## Daily data sync
 
-A Claude scheduled task ("Synchro entraînements driplex.xyz", on the owner's computer, around 21:00) reads Garmin and Hevy through athletedata, looks back 7 days for sessions not on the site yet, and commits them to `activities.js`, `details.js` and `body.js` on `main`. Only date, sport and numbers are published: no names, places or GPS.
+`sync.py` runs on the server every evening (cron, 21:05). It reads Garmin (`garminconnect`, tokens in `~/.garminconnect`) and Hevy (official API, Hevy Pro key in `~/.config/driplex/hevy.key`), looks back 7 days for sessions not on the site yet, refreshes body and sleep values, and commits `activities.js`, `details.js` and `body.js` to `main`. Only date, sport and numbers are published: no names, places or GPS. If a source fails, nothing is written. Log: `~/driplex-sync.log`.
+
+- First setup: `~/driplex-venv/bin/python ~/driplex/sync.py --login` (Garmin email, password, MFA code; only the tokens are kept).
+- Check without writing: `sync.py --dry-run`; offline checks of the parsing and merge rules: `sync.py --self-test`.
 
 ## Deploy
 
