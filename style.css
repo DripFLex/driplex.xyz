@@ -56,10 +56,12 @@ h2 { font-size: 1.25rem; margin: 2.5rem 0 .75rem; }
 .rail .sep { height: 1px; background: var(--border); margin: 6px 4px; }
 .rail a::after { content: attr(aria-label); position: absolute; left: 52px; font-family: var(--data); font-size: .7rem; letter-spacing: .08em; background: var(--text-primary); color: var(--bg); padding: 2px 8px; border-radius: 6px; opacity: 0; pointer-events: none; transition: opacity .15s; white-space: nowrap; }
 .rail a:hover::after { opacity: 1; }
+@media (min-width: 768px) { body { padding-left: 80px; } } /* content never slides under the fixed sidebar */
 @media (max-width: 767px) {
   .rail { top: auto; bottom: 12px; height: auto; width: 100%; }
-  .rail-panel { flex-direction: row; }
-  .rail .sep { width: 1px; height: auto; margin: 4px 6px; }
+  .rail-panel { flex-direction: row; gap: 2px; padding: 6px 5px; max-width: calc(100vw - 16px); overflow-x: auto; }
+  .rail a, .rail button { width: 34px; height: 34px; flex: none; } /* 9 buttons fit a 360px phone; narrower ones scroll */
+  .rail .sep { width: 1px; height: auto; margin: 4px 3px; flex: none; }
   .rail a::after { display: none; }
 }
 
@@ -73,6 +75,16 @@ h2 { font-size: 1.25rem; margin: 2.5rem 0 .75rem; }
 .book:has(img) { padding: 0; overflow: hidden; }
 .book img { width: 100%; height: 100%; object-fit: cover; }
 .check { color: var(--t3); margin-right: .5rem; }
+
+/* Next race card (race.js) */
+.race { border: 1px solid var(--border); border-radius: 12px; padding: 1rem 1.2rem; margin: 2rem 0; font-family: var(--data); }
+.race-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem; font-size: .75rem; color: var(--text-secondary); }
+.race-row .label { margin: 0; }
+.race-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; margin: .5rem 0 .8rem; }
+.race-main b { font-size: 1.6rem; }
+.race-main span { font-size: .85rem; color: var(--text-secondary); }
+.race-bar { height: 6px; border-radius: 3px; background: var(--t0); overflow: hidden; margin-bottom: .5rem; }
+.race-bar i { display: block; height: 100%; background: var(--t3); }
 
 /* Photos */
 .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 6px; margin: .75rem 0 2rem; }

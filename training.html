@@ -59,6 +59,7 @@ button.more { background: none; border: 0; padding: 0; cursor: pointer; font: in
 <p class="lead">Training log · Strava history, now synced from Garmin &amp; Hevy</p>
 <div class="bodyrow"><div><div class="stats" id="body"></div><div class="muted data" style="font-size:.7rem">Garmin · hover a value for its date</div></div>
   <div class="todaycard"><div class="label" id="sleepLabel">Today</div><div class="stats" id="sleep"></div></div></div>
+<div id="race"></div>
 <div class="stats" id="stats"></div>
 <div class="viewbar"><div class="label" id="count"></div>
   <div class="tabs"><button type="button" data-view="heatview" aria-label="Heatmap" aria-pressed="true" title="Heatmap"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M1 1h4v4H1zm5 0h4v4H6zm5 0h4v4h-4zM1 6h4v4H1zm5 0h4v4H6zm5 0h4v4h-4zM1 11h4v4H1zm5 0h4v4H6zm5 0h4v4h-4z"/></svg></button><button type="button" data-view="bars" aria-label="Monthly" aria-pressed="false" title="Monthly"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M2 8h3v7H2zm5-6h3v13H7zm5 3h3v10h-3z"/></svg></button></div></div>
@@ -79,7 +80,9 @@ button.more { background: none; border: 0; padding: 0; cursor: pointer; font: in
 <script src="activities.js"></script>
 <script src="body.js"></script>
 <script src="details.js"></script>
+<script src="race.js"></script>
 <script>
+  document.getElementById('race').outerHTML = raceCard();
   const today = new Date().toLocaleDateString('en-CA'); // local date, not UTC
   const Y = today.slice(0, 4); // the page shows the current year; the session list and load chart use all history
   document.getElementById('title').textContent = Y + ' Training';
