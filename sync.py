@@ -12,6 +12,7 @@ If a source fails, nothing is written or pushed.
   sync.py --self-test  check the file parsing and merge rules offline
 """
 import datetime as dt
+import json
 import re
 import subprocess
 import sys
@@ -22,6 +23,7 @@ ROOT = Path(__file__).resolve().parent
 TZ = ZoneInfo('Europe/Brussels')
 TOKENS = Path('~/.garminconnect').expanduser()
 HEVY_KEY = Path('~/.config/driplex/hevy.key').expanduser()
+SEEN = Path('~/.config/driplex/seen.json').expanduser()  # Garmin activity ids already handled (not published)
 LOOKBACK_DAYS = 7  # a watch can sync days late
 W = 'WeightTraining'
 SPORTS = {'running': 'Run', 'treadmill_running': 'Run', 'trail_running': 'Run', 'track_running': 'Run',
@@ -122,6 +124,15 @@ def already_there(acts, date, sport, secs):
     return any(a[0] == date and a[1] == sport and abs(a[2] - secs) <= 60 for a in acts)
 
 
+def garmin_is_new(seen, bootstrap, acts, activity_id, date, sport, secs):
+    """A Garmin session is known by its id, so a cropped run is not added twice and two runs a day both count.
+    Before the first saved id list (bootstrap), fall back to date, sport and duration against the site's data."""
+    if activity_id in seen:
+        return False
+    seen.add(activity_id)
+    return not (bootstrap and already_there(acts, date, sport, secs))
+
+
 def hevy_ex(workout):
     """[exercise, working sets, top kg, best reps at that kg], [exercise, sets, null, reps] or [exercise, 'N min']."""
     rows = []
@@ -170,9 +181,10 @@ def hevy_workouts(since):
         page += 1
 
 
-def collect(g, acts, keys, today):
+def collect(g, acts, keys, today, seen):
     since = (today - dt.timedelta(days=LOOKBACK_DAYS)).isoformat()
     new, details = [], {}
+    bootstrap, seen = seen is None, set(seen or ())
 
     for w in hevy_workouts(since):
         secs = round((dt.datetime.fromisoformat(w['end_time']) - dt.datetime.fromisoformat(w['start_time'])).total_seconds())
@@ -185,14 +197,16 @@ def collect(g, acts, keys, today):
 
     for a in g.get_activities_by_date(since, today.isoformat()):
         date, sport = a['startTimeLocal'][:10], sport_of(a['activityType']['typeKey'])
-        secs, key = round(a['duration']), f"{a['startTimeLocal'][:10]}|{sport_of(a['activityType']['typeKey'])}"
+        secs, key = round(a['duration']), f'{date}|{sport}'
+        if not garmin_is_new(seen, bootstrap, acts, str(a['activityId']), date, sport, secs):
+            continue
         hr = [round(a['averageHR']), round(a['maxHR'])] if a.get('averageHR') and a.get('maxHR') else None
         if sport == W and (date, W) in [(n[0], n[1]) for n in new]:
             # Hevy already added today's gym session in this run: add the watch's heart rate and calories to it
             if key in details:
                 details[key] = {**({'hr': hr} if hr else {}), **({'kcal': round(a['calories'])} if a.get('calories') else {}), **details[key]}
             continue
-        if already_there(acts + new, date, sport, secs):
+        if sport == W and already_there(acts, date, W, secs):
             continue
         new.append((date, sport, secs, '0' if sport == W else km_text(a.get('distance'))))
         if key in keys or key in details:
@@ -214,7 +228,7 @@ def collect(g, acts, keys, today):
             d['zones'], d['zoneSrc'] = [round((z.get('secsInZone') or 0) * 100 / total) for z in zones], 'watch'
         if d:
             details[key] = d
-    return new, details
+    return new, details, seen
 
 
 def body_values(g, today):
@@ -265,14 +279,15 @@ def git(*args):
 def main(dry_run):
     today = dt.datetime.now(TZ).date()
     if not dry_run:
-        git('pull', '-q', '--ff-only')
+        git('pull', '-q', '--rebase', '--autostash')  # replays a commit whose push failed on top of newer ones
     act_text, act_crlf = read('activities.js')
     det_text, det_crlf = read('details.js')
     body_text, body_crlf = read('body.js')
     acts, keys = parse_activities(act_text), detail_keys(det_text)
 
     g = garmin()
-    new, details = collect(g, acts, keys, today)
+    seen = set(json.loads(SEEN.read_text())) if SEEN.exists() else None
+    new, details, seen = collect(g, acts, keys, today, seen)
     out = {'activities.js': (render_activities(act_text, acts + new) if new else act_text, act_crlf),
            'details.js': (render_details(det_text, details) if details else det_text, det_crlf),
            'body.js': (render_body(body_text, body_values(g, today)), body_crlf)}
@@ -295,10 +310,10 @@ def main(dry_run):
         write(n, t, crlf)
     git('add', *out)
     # Ask git, not the files on disk: a run that wrote but failed to commit must be committed next time
-    if subprocess.run(['git', '-C', str(ROOT), 'diff', '--cached', '--quiet']).returncode == 0:
-        return
-    git('commit', '-q', '-m', f'data: sync training {today}')
-    git('push', '-q', 'origin', 'HEAD:main')
+    if subprocess.run(['git', '-C', str(ROOT), 'diff', '--cached', '--quiet']).returncode != 0:
+        git('commit', '-q', '-m', f'data: sync training {today}')
+    SEEN.write_text(json.dumps(sorted(seen)))
+    git('push', '-q', 'origin', 'HEAD:main')  # every night, so a push that failed before is retried
     print('pushed', git('rev-parse', '--short', 'HEAD').strip())
 
 
@@ -322,6 +337,12 @@ def self_test():
     assert already_there([('2026-12-04', W, 2600, '0')], '2026-12-04', W, 3600), 'one gym session per day'
     assert already_there([('2026-12-05', 'Run', 1938, '5.01')], '2026-12-05', 'Run', 1990)
     assert not already_there([('2026-12-05', 'Run', 1938, '5.01')], '2026-12-05', 'Run', 3000), 'second run that day is new'
+    old = [('2026-12-05', 'Run', 1938, '5.01')]
+    assert not garmin_is_new({'1'}, False, old, '1', '2026-12-05', 'Run', 1700), 'cropped run (same id) is not added again'
+    seen = set()
+    assert garmin_is_new(seen, False, [], '2', '2026-12-06', 'Run', 1800) and garmin_is_new(seen, False, [], '3', '2026-12-06', 'Run', 1810), 'two runs a day'
+    assert not garmin_is_new(seen, False, [], '2', '2026-12-06', 'Run', 1800) and seen == {'2', '3'}
+    assert not garmin_is_new(set(), True, old, '9', '2026-12-05', 'Run', 1940), 'first run: known by duration'
     w = {'exercises': [{'title': "Pull'up", 'sets': [{'type': 'warmup', 'weight_kg': 50, 'reps': 20},
                                                     {'type': 'normal', 'weight_kg': 40, 'reps': 10}, {'type': 'normal', 'weight_kg': 45, 'reps': 8},
                                                     {'type': 'normal', 'weight_kg': 45, 'reps': 9}]},

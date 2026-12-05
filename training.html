@@ -98,7 +98,7 @@ button.more { background: none; border: 0; padding: 0; cursor: pointer; font: in
   const sl = BODY.sleep;
   if (sl) {
     if (sl.date !== today) document.getElementById('sleepLabel').textContent = 'Last night · ' + fmtDate(sl.date);
-    document.getElementById('sleep').innerHTML = `<div><b>${fmtDur(sl.minutes * 60).replace(/ /g, '')}</b><span>SLEEP</span></div><div><b>${sl.score}</b><span>SLEEP SCORE</span></div>`;
+    document.getElementById('sleep').innerHTML = `<div><b>${fmtDur(sl.minutes * 60).replace(/ /g, '')}</b><span>SLEEP</span></div><div><b>${sl.score ?? '—'}</b><span>SLEEP SCORE</span></div>`;
   } else document.querySelector('.todaycard').remove();
   document.getElementById('count').textContent = A.length + ' activities in ' + Y;
 

@@ -32,3 +32,6 @@ jobs:
           print('\n'.join(bad) or f'OK: {len(files)} files checked')
           sys.exit(1 if bad else 0)
           EOF
+      # Data-file parsing and merge rules of the nightly sync (stdlib only, no Garmin/Hevy access)
+      - name: Sync self-test
+        run: python3 sync.py --self-test
