@@ -42,13 +42,13 @@ The site runs on the home Ubuntu server `ai-server`, private to the tailnet for 
 
 ## Going public (planned for 2027)
 
-Already done: hardened `serve.py`, 404 page, page descriptions, no hard-coded domain, photos checked for GPS/EXIF.
+Already done: Cloudflare Tunnel ready (not routed), hardened `serve.py`, 404 page, page descriptions, no hard-coded domain, photos checked for GPS/EXIF.
 
 Still to do, in order:
 
 1. **Decide what stays public**: friends' consent for every photo that shows them; body data (weight, body fat, resting HR, sleep) on Training; social links. Remember the GitHub repo is public too, history included.
-2. **Domain**: buy it (Cloudflare Registrar is the simplest, since the tunnel lives there too) and add it to a Cloudflare account.
-3. **Cloudflare Tunnel** on ai-server: install `cloudflared`, `cloudflared tunnel login`, `cloudflared tunnel create site`, route the domain to `http://127.0.0.1:8090`, run it as a service. No port opened on the router; `serve.py` stays on 127.0.0.1. Tailscale Serve can keep running alongside.
+2. **Domain**: driplex.xyz (registered at GoDaddy until 2027-11-07, DNS already on Cloudflare). Turn on auto-renew.
+3. **Cloudflare Tunnel**: already set up on ai-server and connected, but not routed, so nothing is public yet. `cloudflared` is in `~/.local/bin`, config and credentials in `~/.cloudflared/` (tunnel `driplex` → `http://127.0.0.1:8090`), started by `crontab` `@reboot`, log `~/cloudflared.log`. To go live: `~/.local/bin/cloudflared tunnel route dns driplex driplex.xyz`. To go back offline: delete the `driplex.xyz` DNS record in Cloudflare.
 4. **Cloudflare settings**: SSL "Full", Always Use HTTPS, HSTS, cache the static files (the `no-cache` header still makes browsers check for the daily data).
 5. **Once the domain is known**: Open Graph tags (`og:title`, `og:image` need an absolute URL) and a `sitemap.xml` line in `robots.txt`.
 6. Optional: self-host the Space Grotesk font instead of Google Fonts (privacy: visitors' IPs go to Google otherwise); then drop `fonts.googleapis.com`/`fonts.gstatic.com` from the CSP in `serve.py`.
