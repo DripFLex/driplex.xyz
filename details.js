@@ -3,6 +3,8 @@
 // hr: [avg, max] bpm · elev: m climbed · cadence: steps/min · power: avg W (Garmin) · ex: Hevy exercises
 // ex rows: [exercise, working sets, top weight kg, best reps at that weight], or [exercise, 'free text']
 const DETAILS = {
+  '2026-12-05|Run': { hr: [166, 181], elev: 37, cadence: 159, power: 269, kcal: 341, zones: [11, 58, 31, 1, 0] },
+  '2026-12-04|WeightTraining': { ex: [['Iso-Lateral Row (Machine)', 3, 52, 12], ['Lat Pulldown (Cable)', 3, 59, 11], ['Rear Delt Reverse Fly (Machine)', 3, 45, 12], ['Preacher Curl (Machine)', 2, 32, 12]] },
   // Runs, Garmin Forerunner 265
   '2026-11-28|Run': { hr: [163, 187], elev: 63, cadence: 156, power: 241, kcal: 393, zones: [18, 58, 20, 4, 0] },
   '2026-11-07|Run': { hr: [159, 178], elev: 40, cadence: 157, power: 240, kcal: 346, zones: [22, 70, 8, 0, 0] },
