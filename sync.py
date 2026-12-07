@@ -86,11 +86,12 @@ def detail_keys(text):
 
 
 def add_to_details(text, extras):
-    """Add hr/kcal to existing one-line entries that have no hr yet (multi-line entries are left alone)."""
+    """Add fields (hr, kcal, ex) to existing one-line entries that don't have them yet (multi-line entries are left alone)."""
     for k, v in extras.items():
-        m = re.search(r"^  '" + re.escape(k) + r"': \{ (?!.*\bhr:)", text, re.M)
-        if m:
-            text = text[:m.end()] + ''.join(f'{f}: {js(x)}, ' for f, x in v.items()) + text[m.end():]
+        m = re.search(r"^  '" + re.escape(k) + r"': \{ (.*) \},$", text, re.M)
+        add = {f: x for f, x in v.items() if m and not re.search(rf'\b{f}:', m.group(1))}
+        if add:
+            text = text[:m.start(1)] + ''.join(f'{f}: {js(x)}, ' for f, x in add.items()) + text[m.start(1):]
     return text
 
 
@@ -110,7 +111,6 @@ const BODY = {{
   weight: {weight},
   bodyFat: {bodyFat}, // Garmin Index S2; a weight-only weigh-in sends 0, so this is the last full weigh-in
   muscle: {muscle}, // same weigh-in as bodyFat
-  ffmi: null, // computed on the page from weight, body fat and height
   height: {height}, // m, given by Philippe
   sleep: {sleep}, // wake date of the last night
 }};
@@ -229,10 +229,15 @@ def collect(g, acts, keys, today, seen):
 
     for w in hevy_workouts(since):
         secs = round((dt.datetime.fromisoformat(w['end_time']) - dt.datetime.fromisoformat(w['start_time'])).total_seconds())
+        key, ex = f"{w['_date']}|{W}", hevy_ex(w)
         if already_there(acts + new, w['_date'], W, secs):
+            # Hevy saved after the watch's session was published: add its exercises (add_to_details skips entries that have them)
+            if ex and key in keys:
+                extras[key] = {**extras.get(key, {}), 'ex': ex}
+            elif ex and key not in details:
+                details[key] = {'ex': ex}
             continue
         new.append((w['_date'], W, secs, '0'))
-        key, ex = f"{w['_date']}|{W}", hevy_ex(w)
         if key not in keys and ex:
             details[key] = {'ex': ex}
 
@@ -251,7 +256,7 @@ def collect(g, acts, keys, today, seen):
         if sport == W and already_there(acts, date, W, secs):
             # Gym session published on an earlier night (the watch synced late): add the watch's numbers to it
             if watch and key in keys:
-                extras[key] = watch
+                extras[key] = {**extras.get(key, {}), **watch}
             elif watch:
                 details[key] = watch
             continue
@@ -313,7 +318,7 @@ def body_values(g, today):
         v['bodyFat'] = {'value': num(f['bodyFat']), 'date': f['calendarDate'], 'note': 'last full weigh-in'}
         v['muscle'] = {'value': num(f['muscleMass'] / 1000), 'date': f['calendarDate'], 'note': 'last full weigh-in'}
 
-    for day in (today, today - dt.timedelta(days=1)):  # tonight's sleep may not be synced yet
+    for day in (today, today - dt.timedelta(days=1)):  # last night's sleep may not be synced yet
         s = (g.get_sleep_data(day.isoformat()) or {}).get('dailySleepDTO') or {}
         if s.get('sleepTimeSeconds'):
             score = ((s.get('sleepScores') or {}).get('overall') or {}).get('value')
@@ -349,9 +354,9 @@ def main(dry_run):
     assert len(after) == len(acts) + len(new), 'activity count'
     assert [a[0] for a in after] == sorted((a[0] for a in after), reverse=True), 'activities not sorted'
     assert all(any(f'{a[0]}|{a[1]}' == k for a in after) for k in details), 'detail without a session'
-    assert len(BODY_RE.findall(out['body.js'][0])) == 8, 'body.js keys'
+    assert len(BODY_RE.findall(out['body.js'][0])) == 7, 'body.js keys'
 
-    print(f'{today}: {len(new)} new session(s): {new or "-"}; {len(details)} detail(s); watch data added to {list(extras) or "-"}')
+    print(f'{today}: {len(new)} new session(s): {new or "-"}; {len(details)} detail(s); late watch/Hevy data checked for {list(extras) or "-"}')
     changed = [n for n, (t, _) in out.items() if t != read(n)[0]]
     print('changed:', changed or 'nothing')
     if dry_run:
@@ -367,7 +372,7 @@ def main(dry_run):
     # Ask git, not the files on disk: a run that wrote but failed to commit must be committed next time
     if subprocess.run(['git', '-C', str(ROOT), 'diff', '--cached', '--quiet']).returncode != 0:
         git('commit', '-q', '-m', f'data: sync training {today}')
-    git('push', '-q', 'origin', 'HEAD:main')  # every night, so a push that failed before is retried
+    git('push', '-q', 'origin', 'HEAD:main')  # every run, so a push that failed before is retried
     print('pushed', git('rev-parse', '--short', 'HEAD').strip())
 
 
@@ -407,7 +412,7 @@ def self_test():
     assert sport_of('running') == 'Run' and sport_of('open_water_swimming') == 'Swim' and sport_of('yoga') == 'Yoga'
     body, _ = read('body.js')
     kept = render_body(body, {'sleep': {'minutes': 400, 'score': 70, 'date': '2026-12-06'}})
-    assert "sleep: { minutes: 400, score: 70, date: '2026-12-06' }" in kept and len(BODY_RE.findall(kept)) == 8
+    assert "sleep: { minutes: 400, score: 70, date: '2026-12-06' }" in kept and len(BODY_RE.findall(kept)) == 7
     assert dict(BODY_RE.findall(kept))['weight'] == dict(BODY_RE.findall(body))['weight'], 'missing source keeps the old value'
     wi = daily_weighins([{'calendarDate': '2026-12-03', 'weight': 71900, 'sourceType': 'USER_SETTING'},
                          {'calendarDate': '2026-12-03', 'weight': 73660, 'bodyFat': 21.4, 'muscleMass': 32470},
@@ -416,12 +421,12 @@ def self_test():
                          {'calendarDate': '2026-08-22', 'weight': 71700}])
     assert wi == [['2026-08-22', 71.7, None, None], ['2026-12-03', 73.7, 21.4, 32.5], ['2026-12-05', 72.2, 20.2, 32]], wi
     with_rows = render_body(body, {'weighins': wi})
-    assert "  ['2026-12-05', 72.2, 20.2, 32],\n];" in with_rows and len(BODY_RE.findall(with_rows)) == 8
+    assert "  ['2026-12-05', 72.2, 20.2, 32],\n];" in with_rows and len(BODY_RE.findall(with_rows)) == 7
     assert WEIGHINS_RE.search(render_body(with_rows, {})).group(1) == WEIGHINS_RE.search(with_rows).group(1), 'no weigh-ins keeps the old list'
     v2 = render_body(render_body(with_rows, {'vo2': ['2099-01-02', 44.1]}), {'vo2': ['2099-01-01', 43]})
     assert "  ['2099-01-01', 43],\n  ['2099-01-02', 44.1],\n];" in v2 and "['2099-01-02', 44.1]" in render_body(v2, {}), 'VO2 history kept and sorted'
     assert render_body(v2, {'vo2': ['2099-01-02', 44.3]}).count("'2099-01-02'") == 1, 'one VO2 row per day'
-    assert len(BODY_RE.findall(v2)) == 8, 'VO2 rows are not read as BODY keys'
+    assert len(BODY_RE.findall(v2)) == 7, 'VO2 rows are not read as BODY keys'
     det, _ = read('details.js')
     assert "'2099-01-01|Run': { hr: [150, 170] }," in render_details(det, {'2099-01-01|Run': {'hr': [150, 170]}})
     gym = "const DETAILS = {\n  '2026-12-06|WeightTraining': { ex: [['Dip', 3, 54, 12]] },\n  '2026-12-05|Run': { hr: [166, 181] },\n};\n"
@@ -429,6 +434,10 @@ def self_test():
     assert "'2026-12-06|WeightTraining': { hr: [120, 150], kcal: 300, ex: [['Dip', 3, 54, 12]] }," in late, late
     assert "'2026-12-05|Run': { hr: [166, 181] }," in late, 'an entry with hr is not touched'
     assert add_to_details(late, {'2026-12-06|WeightTraining': {'hr': [9, 9]}}) == late, 'added only once'
+    watch_only = "const DETAILS = {\n  '2026-12-08|WeightTraining': { hr: [110, 140], kcal: 250 },\n};\n"
+    hevy_late = add_to_details(watch_only, {'2026-12-08|WeightTraining': {'ex': [['Dip', 3, 54, 12]]}})
+    assert "'2026-12-08|WeightTraining': { ex: [['Dip', 3, 54, 12]], hr: [110, 140], kcal: 250 }," in hevy_late, hevy_late
+    assert add_to_details(hevy_late, {'2026-12-08|WeightTraining': {'ex': [['Row', 1, 1, 1]]}}) == hevy_late, 'exercises added only once'
     print('self-test ok')
 
 

@@ -115,7 +115,7 @@ button.more { background: none; border: 0; padding: 0; cursor: pointer; font: in
   const fmt = (m, v) => m ? `<div title="${m.date}${m.note ? ' · ' + m.note : ''}"><b>${v(m.value)}</b>` : '<div title="No data yet"><b>—</b>';
   document.getElementById('body').innerHTML = [
     [BODY.vo2max, v => v, 'VO2 MAX'], [BODY.restingHr, v => v, 'RESTING HR'], [BODY.weight, v => v + 'kg', 'WEIGHT'],
-    [BODY.bodyFat, v => v + '%', 'BODY FAT'], [BODY.muscle, v => v + 'kg', 'MUSCLE'], [BODY.ffmi || (BODY.bodyFat && BODY.weight && BODY.height ? { value: (BODY.weight.value * (1 - BODY.bodyFat.value / 100) / BODY.height ** 2).toFixed(1), date: BODY.bodyFat.date, note: 'lean mass ÷ height², computed' } : null), v => v, 'FFMI'],
+    [BODY.bodyFat, v => v + '%', 'BODY FAT'], [BODY.muscle, v => v + 'kg', 'MUSCLE'], [(BODY.bodyFat && BODY.weight && BODY.height ? { value: (BODY.weight.value * (1 - BODY.bodyFat.value / 100) / BODY.height ** 2).toFixed(1), date: BODY.bodyFat.date, note: 'lean mass ÷ height², computed' } : null), v => v, 'FFMI'],
   ].map(([m, v, l]) => `${fmt(m, v)}<span>${l}</span></div>`).join('');
   const sl = BODY.sleep;
   if (sl) {
@@ -236,6 +236,10 @@ button.more { background: none; border: 0; padding: 0; cursor: pointer; font: in
                pace: km ? runs.reduce((s, x) => s + x[2], 0) / km : 0, gym: L.filter(x => x[1] === W).length / 4, long: Math.max(0, ...runs.map(x => x[3])) };
     };
     const now = period(0, 28), before = period(28, 56);
+    // Stopped doing it = declining, started = new; otherwise under 5% counts as steady (pace: less is better)
+    const trendState = (a, b, good) => !b ? 'down' : !a ? 'up' : Math.abs((b - a) / a) < .05 ? 'flat' : (b - a) * good > 0 ? 'up' : 'down';
+    console.assert(trendState(430, 0, -1) === 'down' && trendState(0, 430, -1) === 'up' && trendState(430, 400, -1) === 'up'
+      && trendState(2, 1, 1) === 'down' && trendState(100, 103, 1) === 'flat', 'trendState');
     const paceFmt = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}/km`;
     // [key, label, format, 1 = more is better, -1 = less is better]
     const rows = [['time', 'Training time / week', fmtDur, 1], ['n', 'Sessions / week', v => v.toFixed(1), 1],
@@ -244,8 +248,8 @@ button.more { background: none; border: 0; padding: 0; cursor: pointer; font: in
       ['pace', 'Running pace', paceFmt, -1]]
       .filter(([k]) => now[k] || before[k])
       .map(([k, n, f, good]) => {
-        const a = before[k], b = now[k], pct = a && b ? (b - a) / a * 100 : null, better = (b - a) * good;
-        const state = !a || !b ? (better > 0 ? 'up' : 'down') : Math.abs(pct) < 5 ? 'flat' : better > 0 ? 'up' : 'down';
+        const a = before[k], b = now[k], pct = a && b ? (b - a) / a * 100 : null;
+        const state = trendState(a, b, good);
         return { state, html: `<li><span class="${state === 'up' ? 'good' : state === 'down' ? 'bad' : 'flat'}">${b > a ? '↑' : b < a ? '↓' : '→'}</span><span class="n">${n}</span>`
           + `<span class="v">${a ? f(a) : '—'} → <b>${b ? f(b) : '—'}</b></span><span class="p ${state === 'up' ? 'good' : state === 'down' ? 'bad' : 'flat'}">${pct == null ? (b ? 'new' : '') : (pct > 0 ? '+' : '') + Math.round(pct) + '%'}</span></li>` };
       });

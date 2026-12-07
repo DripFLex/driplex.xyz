@@ -25,6 +25,7 @@ HEADERS = {
 
 class Site(http.server.SimpleHTTPRequestHandler):
     server_version, sys_version = 'web', ''  # don't advertise the Python version
+    timeout = 20  # seconds; a client that connects and then sends nothing must not hold a thread forever
 
     def end_headers(self):
         for k, v in HEADERS.items():

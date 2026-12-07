@@ -3,7 +3,7 @@
 <p class="lead">Places I have been, and the views along the way.</p>
 <div id="albums"></div>
 <dialog id="viewer" style="padding:0;border:0;background:transparent;max-width:92vw"><img id="viewimg" alt="" style="display:block;max-width:92vw;max-height:82vh;border-radius:8px"></dialog>
-<script src="photos.js?v=2"></script>
+<script src="photos.js"></script>
 <script>
   const years = [...new Set(ALBUMS.map(a => a.year))].sort((x, y) => y - x);
   document.getElementById('albums').innerHTML = years.map(y => `<h2>${y}</h2>` + ALBUMS.filter(a => a.year === y).map(a =>
