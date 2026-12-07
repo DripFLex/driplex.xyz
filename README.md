@@ -20,7 +20,7 @@ Then open http://localhost:8123. The map needs a server (it fetches the country 
 - `data/countries-110m.json`: country shapes for the map (world-atlas 2.0.2)
 - `activities.js`: all sessions, newest first (Strava history up to 2026-11-07, then Garmin + Hevy), used by Home, Now and Training
 - `details.js`: per-session details (heart rate, zones, calories, elevation, cadence, power, Hevy exercises), keyed `date|sport`
-- `body.js`: VO2 max, resting HR, weight, body composition and last night's sleep shown on Training (`null` = no data, shown as —), plus `WEIGHINS` and `VO2` (one row each time Garmin recomputes it), one weigh-in per day for the body composition trend
+- `body.js`: VO2 max, resting HR, weight, body composition and last night's sleep shown on Training (`null` = no data, shown as —), plus `WEIGHINS` (one weigh-in per day) and `VO2` (one row each time Garmin recomputes it) for the Body & fitness trends
 - `serve.py`: the static server used on the home server: serves only site files (no dotfiles, scripts or folder listings), security headers (CSP, nosniff...), `404.html` for anything else; `POST /message` (from the message box in `nav.js`) appends to `~/driplex-messages.jsonl` (server time, UTC; no IP kept) and pushes the message to the ntfy topic, max 5 per visitor per hour and 50 per day
 - `404.html`, `robots.txt`, `favicon.svg`
 - `sync.py`: the daily Garmin + Hevy sync (see below)
