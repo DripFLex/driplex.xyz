@@ -55,4 +55,5 @@ Still to do, in order:
 3. **Cloudflare Tunnel**: already set up on ai-server and connected, but not routed, so nothing is public yet. `cloudflared` is in `~/.local/bin`, config and credentials in `~/.cloudflared/` (tunnel `driplex` → `http://127.0.0.1:8090`), started by `crontab` `@reboot`, log `~/cloudflared.log`. To go live: `~/.local/bin/cloudflared tunnel route dns driplex driplex.xyz`. To go back offline: delete the `driplex.xyz` DNS record in Cloudflare.
 4. **Cloudflare settings**: SSL "Full", Always Use HTTPS, HSTS, cache the static files (the `no-cache` header still makes browsers check for the daily data).
 5. **Before launch**: Open Graph tags (`og:image` needs an absolute URL, `https://driplex.xyz/...`) and a `sitemap.xml` line in `robots.txt`.
-6. Optional: self-host the Space Grotesk font instead of Google Fonts (privacy: visitors' IPs go to Google otherwise); then drop `fonts.googleapis.com`/`fonts.gstatic.com` from the CSP in `serve.py`.
+6. **Soft launch**: `serve.py` sends `X-Robots-Tag: noindex`, so search engines don't list the site while it is only shared with friends. Delete that line for the real launch.
+7. Optional: self-host the Space Grotesk font instead of Google Fonts (privacy: visitors' IPs go to Google otherwise); then drop `fonts.googleapis.com`/`fonts.gstatic.com` from the CSP in `serve.py`.
