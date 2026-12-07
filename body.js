@@ -10,3 +10,20 @@ const BODY = {
   height: 1.75, // m, given by Philippe
   sleep: { minutes: 438, score: 76, date: '2026-12-07' }, // wake date of the last night
 };
+// One weigh-in per day for the trend charts, oldest first: [date, kg, body fat %, muscle kg]; null = weight-only weigh-in
+const WEIGHINS = [
+  ['2026-08-22', 71.7, null, null],
+  ['2026-08-25', 71.8, null, null],
+  ['2026-09-02', 71.4, null, null],
+  ['2026-09-08', 71.4, null, null],
+  ['2026-09-12', 70.1, null, null],
+  ['2026-09-24', 71, null, null],
+  ['2026-10-14', 73.7, null, null],
+  ['2026-10-15', 72.8, null, null],
+  ['2026-10-17', 71.9, null, null],
+  ['2026-12-03', 73.4, 21.6, 32.4],
+  ['2026-12-04', 73.5, 21.2, 32.4],
+  ['2026-12-05', 72.2, 20.2, 32],
+  ['2026-12-06', 72.6, 20.3, 32.2],
+  ['2026-12-07', 72.4, 20.6, 32.2],
+];
