@@ -76,7 +76,6 @@ button.more { background: none; border: 0; padding: 0; cursor: pointer; font: in
 <p class="lead">Training log · Strava history, now synced from Garmin &amp; Hevy</p>
 <div class="bodyrow"><div><div class="stats" id="body"></div><div class="muted data" style="font-size:.7rem">Garmin · hover a value for its date</div></div>
   <div class="todaycard"><div class="label" id="sleepLabel">Today</div><div class="stats" id="sleep"></div></div></div>
-<div class="card" id="bodytrend" hidden><div class="label" id="bodytrendlabel">Body composition</div><div class="sparks" id="sparks"></div><p class="note" id="bodynote"></p></div>
 <div id="race"></div>
 <div class="stats" id="stats"></div>
 <div class="viewbar"><div class="label" id="count"></div>
@@ -93,6 +92,7 @@ button.more { background: none; border: 0; padding: 0; cursor: pointer; font: in
   <div class="muted data" style="font-size:.7rem;margin-top:.75rem">Fitness (CTL) = 42-day avg · Fatigue (ATL) = 7-day avg · Form (TSB) = fitness − fatigue · Load = training minutes per day (the Strava history has no heart rate)</div>
 </div>
 <div class="card trend" id="trend"><div class="label">Trends · last 4 weeks vs the 4 before</div><div id="trendlist"></div><p class="note" id="trendnote"></p></div>
+<div class="card" id="bodytrend" hidden><div class="label" id="bodytrendlabel">Body composition</div><div class="sparks" id="sparks"></div><p class="note" id="bodynote"></p></div>
 <div class="label">Sessions</div>
 <ul class="rows" id="last"></ul>
 <button type="button" class="more" id="showall" aria-expanded="false" aria-controls="last"></button>
