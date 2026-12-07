@@ -21,7 +21,6 @@ HEADERS = {
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
     'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
-    'X-Robots-Tag': 'noindex',  # soft launch: search engines stay out; delete this line for the real launch
 }
 
 class Site(http.server.SimpleHTTPRequestHandler):

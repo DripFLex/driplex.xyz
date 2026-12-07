@@ -46,7 +46,7 @@ The site runs on the home Ubuntu server `ai-server`, private to the tailnet for 
 
 ## Going public
 
-Live since 2026-12-07 as a soft launch: https://driplex.xyz, shared with friends only, `noindex` on (step 6), Always Use HTTPS on.
+Live since 2026-12-07: https://driplex.xyz, Always Use HTTPS on. Soft launch (noindex) ended the same day: search engines may list it.
 
 Already done: Cloudflare Tunnel ready (not routed), hardened `serve.py`, 404 page, page descriptions, no hard-coded domain, photos checked for GPS/EXIF.
 
@@ -56,6 +56,6 @@ Still to do, in order:
 2. **Domain**: driplex.xyz (registered at GoDaddy until 2027-11-07, DNS already on Cloudflare). Turn on auto-renew.
 3. **Cloudflare Tunnel**: already set up on ai-server and connected, routed to `driplex.xyz` on 2026-12-07. `cloudflared` is in `~/.local/bin`, config and credentials in `~/.cloudflared/` (tunnel `driplex` → `http://127.0.0.1:8090`), started by `crontab` `@reboot`, log `~/cloudflared.log`. To go live: `~/.local/bin/cloudflared tunnel route dns driplex driplex.xyz`. To go back offline: delete the `driplex.xyz` DNS record in Cloudflare.
 4. **Cloudflare settings**: SSL "Full", Always Use HTTPS, HSTS, cache the static files (the `no-cache` header still makes browsers check for the daily data).
-5. **Before launch**: Open Graph tags (`og:image` needs an absolute URL, `https://driplex.xyz/...`) and a `sitemap.xml` line in `robots.txt`.
-6. **Soft launch**: `serve.py` sends `X-Robots-Tag: noindex`, so search engines don't list the site while it is only shared with friends. Delete that line for the real launch.
+5. **Share preview**: done, every page has Open Graph tags; `og:image` is `https://driplex.xyz/photos/mont-cenis-2.jpg` (server-only photo, so keep it there).
+6. **Hide from search engines again** if needed: add `'X-Robots-Tag': 'noindex'` to `HEADERS` in `serve.py`.
 7. Optional: self-host the Space Grotesk font instead of Google Fonts (privacy: visitors' IPs go to Google otherwise); then drop `fonts.googleapis.com`/`fonts.gstatic.com` from the CSP in `serve.py`.
