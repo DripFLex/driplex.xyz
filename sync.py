@@ -114,14 +114,36 @@ const BODY = {{
   height: {height}, // m, given by Philippe
   sleep: {sleep}, // wake date of the last night
 }};
+// One weigh-in per day for the trend charts, oldest first: [date, kg, body fat %, muscle kg]; null = weight-only weigh-in
+const WEIGHINS = [
+{weighins}];
 """
+WEIGHINS_RE = re.compile(r'const WEIGHINS = \[\n(.*?)\];', re.S)
 
 
 def render_body(old_text, values):
-    """values: key -> dict, or None to keep the current value."""
+    """values: key -> dict, or None to keep the current value; 'weighins': daily rows (none = keep the old list)."""
     old = dict(BODY_RE.findall(old_text))
     keys = ['vo2max', 'restingHr', 'weight', 'bodyFat', 'muscle', 'height', 'sleep']
-    return BODY_TEMPLATE.format(**{k: js(values[k]) if values.get(k) else old.get(k, 'null') for k in keys})
+    rows = ''.join(f'  {js(r)},\n' for r in values.get('weighins') or [])
+    if not rows:
+        m = WEIGHINS_RE.search(old_text)
+        rows = m.group(1) if m else ''
+    return BODY_TEMPLATE.format(weighins=rows, **{k: js(values[k]) if values.get(k) else old.get(k, 'null') for k in keys})
+
+
+def daily_weighins(weighs):
+    """One row per day, oldest first: [date, kg, body fat %, muscle kg]. Fat and muscle stay null on weight-only
+    weigh-ins (the scale then sends 0). Weights typed in the Garmin profile are settings, not measurements."""
+    days = {}
+    for m in weighs:  # oldest first, so the day's last weigh-in wins
+        if m.get('sourceType') == 'USER_SETTING' or not m.get('weight'):
+            continue
+        d = days.setdefault(m['calendarDate'], [m['calendarDate'], None, None, None])
+        d[1] = num(m['weight'] / 1000)
+        if (m.get('bodyFat') or 0) > 0 and (m.get('muscleMass') or 0) > 0:
+            d[2], d[3] = num(m['bodyFat']), num(m['muscleMass'] / 1000)
+    return sorted(days.values())
 
 
 # ---------- merge rules ----------
@@ -264,8 +286,10 @@ def body_values(g, today):
         v['restingHr'] = {'value': round(sum(rhr[:14]) / len(rhr[:14])), 'date': today.isoformat(), 'note': '14-day average'}
 
     w = g.get_weigh_ins((today - dt.timedelta(days=365)).isoformat(), today.isoformat()) or {}
-    weighs = sorted((m for d in w.get('dailyWeightSummaries', []) for m in d.get('allWeightMetrics', [])),
+    weighs = sorted((m for d in w.get('dailyWeightSummaries', []) for m in d.get('allWeightMetrics', [])
+                     if m.get('sourceType') != 'USER_SETTING'),  # a weight typed in the profile is not a weigh-in
                     key=lambda m: m.get('timestampGMT') or m.get('date') or 0)
+    v['weighins'] = daily_weighins(weighs)
     if weighs:
         last = weighs[-1]
         v['weight'] = {'value': num(last['weight'] / 1000), 'date': last['calendarDate'], 'note': 'last weigh-in'}
@@ -372,6 +396,15 @@ def self_test():
     kept = render_body(body, {'sleep': {'minutes': 400, 'score': 70, 'date': '2026-12-06'}})
     assert "sleep: { minutes: 400, score: 70, date: '2026-12-06' }" in kept and len(BODY_RE.findall(kept)) == 8
     assert dict(BODY_RE.findall(kept))['weight'] == dict(BODY_RE.findall(body))['weight'], 'missing source keeps the old value'
+    wi = daily_weighins([{'calendarDate': '2026-12-03', 'weight': 71900, 'sourceType': 'USER_SETTING'},
+                         {'calendarDate': '2026-12-03', 'weight': 73660, 'bodyFat': 21.4, 'muscleMass': 32470},
+                         {'calendarDate': '2026-12-05', 'weight': 71739, 'bodyFat': 20.2, 'muscleMass': 32000},
+                         {'calendarDate': '2026-12-05', 'weight': 72199, 'bodyFat': 0.0, 'muscleMass': 0},
+                         {'calendarDate': '2026-08-22', 'weight': 71700}])
+    assert wi == [['2026-08-22', 71.7, None, None], ['2026-12-03', 73.7, 21.4, 32.5], ['2026-12-05', 72.2, 20.2, 32]], wi
+    with_rows = render_body(body, {'weighins': wi})
+    assert "  ['2026-12-05', 72.2, 20.2, 32],\n];" in with_rows and len(BODY_RE.findall(with_rows)) == 8
+    assert WEIGHINS_RE.search(render_body(with_rows, {})).group(1) == WEIGHINS_RE.search(with_rows).group(1), 'no weigh-ins keeps the old list'
     det, _ = read('details.js')
     assert "'2099-01-01|Run': { hr: [150, 170] }," in render_details(det, {'2099-01-01|Run': {'hr': [150, 170]}})
     gym = "const DETAILS = {\n  '2026-12-06|WeightTraining': { ex: [['Dip', 3, 54, 12]] },\n  '2026-12-05|Run': { hr: [166, 181] },\n};\n"

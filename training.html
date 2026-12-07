@@ -53,12 +53,30 @@ button.more { background: none; border: 0; padding: 0; cursor: pointer; font: in
 .ex { list-style: none; padding: 0; margin: 0; font-family: var(--serif); font-size: .9rem; }
 .ex li { display: flex; justify-content: space-between; gap: 1rem; padding: .2rem 0; border-bottom: 1px dotted var(--border); }
 .ex .d { font-family: var(--data); font-size: .8rem; color: var(--text-secondary); white-space: nowrap; }
+.card { border: 1px solid var(--border); border-radius: 12px; padding: 1.2rem 1.25rem; margin-top: 2rem; }
+.card > .label { margin: 0 0 1rem; }
+.card .note { margin: 1rem 0 0; font-size: .8rem; color: var(--text-secondary); }
+.good { color: #4fbf85; } .bad { color: #e85a5a; } .flat { color: var(--text-secondary); }
+.sparks { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1.5rem; font-family: var(--data); }
+.sparks .top { display: flex; justify-content: space-between; font-size: .8rem; color: var(--text-secondary); }
+.sparks .top b { font-weight: 600; }
+.sparks svg { display: block; width: 100%; height: 44px; margin: .4rem 0 .3rem; }
+.sparks .now { font-size: .9rem; font-weight: 600; }
+.sparks small { display: block; font-size: .65rem; color: var(--text-secondary); }
+.trend h3 { font-family: var(--data); font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; margin: 1rem 0 .4rem; }
+.trend ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: .2rem 2rem; font-family: var(--data); font-size: .8rem; }
+.trend li { display: flex; align-items: center; gap: .5rem; padding: .35rem 0; }
+.trend li .n { flex: 1; }
+.trend li .v { color: var(--text-secondary); white-space: nowrap; }
+.trend li .v b { color: var(--text-primary); }
+.trend li .p { min-width: 3.4rem; text-align: right; }
 </style>
 <script>try{document.documentElement.classList.toggle('light',localStorage.getItem('theme')==='light')}catch(e){}</script></head><body><main>
 <h1 id="title">Training</h1>
 <p class="lead">Training log · Strava history, now synced from Garmin &amp; Hevy</p>
 <div class="bodyrow"><div><div class="stats" id="body"></div><div class="muted data" style="font-size:.7rem">Garmin · hover a value for its date</div></div>
   <div class="todaycard"><div class="label" id="sleepLabel">Today</div><div class="stats" id="sleep"></div></div></div>
+<div class="card" id="bodytrend" hidden><div class="label" id="bodytrendlabel">Body composition</div><div class="sparks" id="sparks"></div><p class="note" id="bodynote"></p></div>
 <div id="race"></div>
 <div class="stats" id="stats"></div>
 <div class="viewbar"><div class="label" id="count"></div>
@@ -74,6 +92,7 @@ button.more { background: none; border: 0; padding: 0; cursor: pointer; font: in
   <div class="status data" id="loadstatus"></div>
   <div class="muted data" style="font-size:.7rem;margin-top:.75rem">Fitness (CTL) = 42-day avg · Fatigue (ATL) = 7-day avg · Form (TSB) = fitness − fatigue · Load = training minutes per day (the Strava history has no heart rate)</div>
 </div>
+<div class="card trend" id="trend"><div class="label">Trends · last 4 weeks vs the 4 before</div><div id="trendlist"></div><p class="note" id="trendnote"></p></div>
 <div class="label">Sessions</div>
 <ul class="rows" id="last"></ul>
 <button type="button" class="more" id="showall" aria-expanded="false" aria-controls="last"></button>
@@ -170,6 +189,71 @@ button.more { background: none; border: 0; padding: 0; cursor: pointer; font: in
       toggle.setAttribute('aria-expanded', open); label(open);
     };
   } else toggle.remove();
+
+  // Body composition: one sparkline per measure over the last 90 days of weigh-ins (body.js WEIGHINS, one per day)
+  {
+    const WI = typeof WEIGHINS === 'undefined' ? [] : WEIGHINS, day = 864e5;
+    const from = new Date(new Date(today + 'T12:00') - 90 * day).toLocaleDateString('en-CA');
+    // [label, column, unit, which way is good: 1 up, -1 down, 0 neither, change below this counts as flat]
+    const M = [['Weight', 1, 'kg', 0, .3], ['Body fat', 2, '%', -1, .3], ['Muscle', 3, 'kg', 1, .2]].map(([n, i, u, good, eps]) => {
+      const pts = WI.filter(w => w[0] >= from && w[i] != null).map(w => [w[0], w[i]]);
+      const ch = pts.length > 1 ? pts[pts.length - 1][1] - pts[0][1] : 0;
+      return { n, u, pts, ch, dir: Math.abs(ch) < eps ? 0 : Math.sign(ch), cls: Math.abs(ch) < eps || !good ? 'flat' : Math.sign(ch) === good ? 'good' : 'bad' };
+    });
+    const spark = (pts, cls) => {
+      const t0 = +new Date(pts[0][0]), t1 = Math.max(+new Date(pts[pts.length - 1][0]), t0 + day);
+      const vs = pts.map(p => p[1]), lo = Math.min(...vs), hi = Math.max(...vs, lo + .5);
+      const xy = pts.map(([d, v]) => [((+new Date(d) - t0) / (t1 - t0) * 196 + 2).toFixed(1), (40 - (v - lo) / (hi - lo) * 34).toFixed(1)]);
+      const [lx, ly] = xy[xy.length - 1];
+      return `<svg viewBox="0 0 200 44" preserveAspectRatio="none" class="${cls}" aria-hidden="true"><polygon points="2,44 ${xy.join(' ')} ${lx},44" fill="currentColor" opacity=".12"/>`
+        + `<polyline points="${xy.join(' ')}" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/><circle cx="${lx}" cy="${ly}" r="2.5" fill="currentColor"/></svg>`;
+    };
+    const shown = M.filter(m => m.pts.length > 1);
+    if (shown.length) {
+      document.getElementById('bodytrend').hidden = false;
+      document.getElementById('sparks').innerHTML = shown.map(m => `<div><div class="top"><span>${m.n}</span><b class="${m.cls}">${m.ch >= 0 ? '+' : '−'}${Math.abs(m.ch).toFixed(1)}${m.u}</b></div>${spark(m.pts, m.cls)}`
+        + `<span class="now">${m.pts[m.pts.length - 1][1]}${m.u}</span><small>since ${fmtDate(m.pts[0][0])} · ${m.pts.length} weigh-ins</small></div>`).join('');
+      const [, fat, mus] = M;
+      document.getElementById('bodynote').textContent = fat.pts.length < 2 || mus.pts.length < 2 ? 'Body fat and muscle need a few more weigh-ins on the scale.'
+        : mus.dir > 0 && fat.dir <= 0 ? 'Building muscle while body fat holds or drops. The strength work is paying off.'
+        : mus.dir > 0 ? 'Gaining muscle, and a bit of fat with it.'
+        : mus.dir < 0 && fat.dir > 0 ? 'Losing muscle and gaining fat: worth a look at training and food.'
+        : mus.dir < 0 ? 'Getting lighter, muscle included: keep the protein and the strength work up.'
+        : fat.dir < 0 ? 'Losing fat while keeping muscle.' : 'Holding steady.';
+    }
+  }
+
+  // Trends: last 28 days against the 28 before, per week, from ACTIVITIES
+  {
+    const ago = n => new Date(new Date(today + 'T12:00') - n * 864e5).toLocaleDateString('en-CA');
+    const period = (a, b) => { // (today - b days, today - a days]
+      const L = ACTIVITIES.filter(x => x[0] > ago(b) && x[0] <= ago(a)), runs = L.filter(x => x[1] === 'Run' && x[3] > 0);
+      const km = runs.reduce((s, x) => s + x[3], 0);
+      return { time: L.reduce((s, x) => s + x[2], 0) / 4, n: L.length / 4, km: km / 4, runs: runs.length / 4,
+               pace: km ? runs.reduce((s, x) => s + x[2], 0) / km : 0, gym: L.filter(x => x[1] === W).length / 4, long: Math.max(0, ...runs.map(x => x[3])) };
+    };
+    const now = period(0, 28), before = period(28, 56);
+    const paceFmt = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}/km`;
+    // [key, label, format, 1 = more is better, -1 = less is better]
+    const rows = [['time', 'Training time / week', fmtDur, 1], ['n', 'Sessions / week', v => v.toFixed(1), 1],
+      ['gym', 'Strength sessions / week', v => v.toFixed(1), 1], ['runs', 'Runs / week', v => v.toFixed(1), 1],
+      ['km', 'Running distance / week', v => v.toFixed(1) + 'km', 1], ['long', 'Longest run', v => v.toFixed(1) + 'km', 1],
+      ['pace', 'Running pace', paceFmt, -1]]
+      .filter(([k]) => now[k] || before[k])
+      .map(([k, n, f, good]) => {
+        const a = before[k], b = now[k], pct = a && b ? (b - a) / a * 100 : null, better = (b - a) * good;
+        const state = !a || !b ? (better > 0 ? 'up' : 'down') : Math.abs(pct) < 5 ? 'flat' : better > 0 ? 'up' : 'down';
+        return { state, html: `<li><span class="${state === 'up' ? 'good' : state === 'down' ? 'bad' : 'flat'}">${b > a ? '↑' : b < a ? '↓' : '→'}</span><span class="n">${n}</span>`
+          + `<span class="v">${a ? f(a) : '—'} → <b>${b ? f(b) : '—'}</b></span><span class="p ${state === 'up' ? 'good' : state === 'down' ? 'bad' : 'flat'}">${pct == null ? (b ? 'new' : '') : (pct > 0 ? '+' : '') + Math.round(pct) + '%'}</span></li>` };
+      });
+    const group = (s, title, cls) => { const g = rows.filter(r => r.state === s); return g.length ? `<h3 class="${cls}">${title}</h3><ul>${g.map(r => r.html).join('')}</ul>` : ''; };
+    document.getElementById('trendlist').innerHTML = group('up', '▲ Improving', 'good') + group('down', '▼ Declining', 'bad') + group('flat', '● Steady', 'flat');
+    const up = rows.filter(r => r.state === 'up').length, down = rows.filter(r => r.state === 'down').length;
+    document.getElementById('trendnote').textContent = !rows.length ? 'No sessions in the last 8 weeks.'
+      : up > down ? 'More and better training than the month before. Keep building towards Namur.'
+      : down > up ? 'Less training than the month before. Fine if it was planned (rest, busy weeks); otherwise time to pick it back up.'
+      : 'About the same as the month before.';
+  }
 
   // Training load (TrainingPeaks-style): exponential 42-day and 7-day averages of daily minutes
   {
