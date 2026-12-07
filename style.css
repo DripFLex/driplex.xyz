@@ -40,20 +40,26 @@ h2 { font-size: 1.25rem; margin: 2.5rem 0 .75rem; }
 .rows .d.i { font-family: var(--serif); font-style: italic; }
 .rows a:hover .t { text-decoration: underline; text-decoration-color: var(--accent-line); }
 
-/* Message form (message.html) */
-.msg { display: grid; gap: .75rem; max-width: 460px; }
-.msg input, .msg textarea { font: inherit; color: var(--text-primary); background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: .55rem .75rem; resize: vertical; }
+/* Floating message box (nav.js) */
+.msg { position: fixed; right: 24px; bottom: 92px; z-index: 50; width: 340px; max-width: calc(100vw - 32px); display: grid; gap: .75rem; padding: 1.25rem; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,.25); }
+.msg[hidden] { display: none; }
+.msg b { font-weight: 500; }
+.msg input, .msg textarea { font: inherit; font-size: .95rem; color: var(--text-primary); background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: .55rem .75rem; resize: vertical; }
 .msg input:focus, .msg textarea:focus { outline: none; border-color: var(--accent-line); }
 .msg button { font: inherit; padding: .5rem; border: 0; border-radius: 8px; background: var(--text-primary); color: var(--bg); cursor: pointer; }
 .msg button:disabled { opacity: .6; cursor: default; }
 .msg .hp { position: absolute; left: -9999px; }
-.msg p { margin: 0; min-height: 1.6em; }
+.msg p { margin: 0; min-height: 1.4em; font-size: .85rem; }
+.msgfab { position: fixed; right: 24px; bottom: 24px; z-index: 50; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; border: 0; cursor: pointer; background: var(--text-primary); color: var(--bg); box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+.msgfab svg { width: 22px; height: 22px; }
+@media (max-width: 767px) { .msgfab { right: 16px; bottom: 72px; width: 44px; height: 44px; } .msg { right: 16px; bottom: 126px; } }
 
 .more { display: inline-block; margin-top: .75rem; color: var(--text-secondary); text-decoration: none; font-size: .9rem; }
 .more:hover { color: var(--text-primary); }
 
 .social { display: flex; flex-wrap: wrap; gap: 1rem; font-family: var(--data); font-size: .85rem; color: var(--text-secondary); }
 .social a { text-decoration: none; }
+.social a.u { text-decoration: underline; text-decoration-color: var(--accent-line); }
 .social a:hover { color: var(--text-primary); }
 
 /* Sidebar */
