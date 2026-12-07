@@ -241,7 +241,7 @@ button.more { background: none; border: 0; padding: 0; cursor: pointer; font: in
     console.assert(trendState(430, 0, -1) === 'down' && trendState(0, 430, -1) === 'up' && trendState(430, 400, -1) === 'up'
       && trendState(2, 1, 1) === 'down' && trendState(100, 103, 1) === 'flat', 'trendState');
     const paceFmt = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}/km`;
-    // [key, label, format, 1 = more is better, -1 = less is better]
+    // [key, label, format, 1 = more is better, -1 = less is better]; the arrow shows better (↑) or worse (↓), not bigger or smaller
     const rows = [['time', 'Training time / week', fmtDur, 1], ['n', 'Sessions / week', v => v.toFixed(1), 1],
       ['gym', 'Strength sessions / week', v => v.toFixed(1), 1], ['runs', 'Runs / week', v => v.toFixed(1), 1],
       ['km', 'Running distance / week', v => v.toFixed(1) + 'km', 1], ['long', 'Longest run', v => v.toFixed(1) + 'km', 1],
@@ -250,7 +250,7 @@ button.more { background: none; border: 0; padding: 0; cursor: pointer; font: in
       .map(([k, n, f, good]) => {
         const a = before[k], b = now[k], pct = a && b ? (b - a) / a * 100 : null;
         const state = trendState(a, b, good);
-        return { state, html: `<li><span class="${state === 'up' ? 'good' : state === 'down' ? 'bad' : 'flat'}">${b > a ? '↑' : b < a ? '↓' : '→'}</span><span class="n">${n}</span>`
+        return { state, html: `<li><span class="${state === 'up' ? 'good' : state === 'down' ? 'bad' : 'flat'}">${(b - a) * good > 0 ? '↑' : (b - a) * good < 0 ? '↓' : '→'}</span><span class="n">${n}</span>`
           + `<span class="v">${a ? f(a) : '—'} → <b>${b ? f(b) : '—'}</b></span><span class="p ${state === 'up' ? 'good' : state === 'down' ? 'bad' : 'flat'}">${pct == null ? (b ? 'new' : '') : (pct > 0 ? '+' : '') + Math.round(pct) + '%'}</span></li>` };
       });
     const group = (s, title, cls) => { const g = rows.filter(r => r.state === s); return g.length ? `<h3 class="${cls}">${title}</h3><ul>${g.map(r => r.html).join('')}</ul>` : ''; };
