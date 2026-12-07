@@ -4,6 +4,7 @@
 <nav class="filters" id="filters" aria-label="Filter"></nav>
 <div class="label" id="nowlabel">Right now</div>
 <div class="reading" id="now"></div>
+<div id="tops"></div>
 <div id="byyear"></div>
 <script src="shelf.js"></script>
 <script>
@@ -19,10 +20,14 @@
     document.getElementById('nowlabel').hidden = !now.length;
     document.getElementById('now').innerHTML = now.map(s =>
       `<div class="rbook">${coverImg(s)}<b>${s.title}</b><span>${KINDS[s.type][2]} ${s.by}</span></div>`).join('');
-    const years = [...new Set(done.map(s => s.status))].sort((a, b) => b - a);
+    const tops = Object.keys(KINDS).filter(t => !k || t === k)
+      .map(t => [t, items.filter(s => s.type === t && s.rank).sort((a, b) => a.rank - b.rank)]).filter(([, l]) => l.length);
+    document.getElementById('tops').innerHTML = tops.map(([t, l]) => `<div class="label">My top ${KINDS[t][0].toLowerCase()}</div><ol class="reading top">${l.map(s =>
+      `<li class="rbook"><span class="rank">${s.rank}</span>${coverImg(s)}<b>${s.title}</b><span>${s.by}</span></li>`).join('')}</ol>`).join('');
+    const years = [...new Set(done.map(s => s.status))].sort((a, b) => (a === 'seen') - (b === 'seen') || b - a);
     document.getElementById('byyear').innerHTML = years.map(y => {
       const list = done.filter(s => s.status === y);
-      return `<div class="label">${y} · ${list.length}</div><ul class="booklist">${list.map(s =>
+      return `<div class="label">${y === 'seen' ? 'Earlier' : y} · ${list.length}</div><ul class="booklist">${list.map(s =>
         `<li>${coverImg(s)}<div><b><span class="kind" title="${KINDS[s.type][0]}">${KINDS[s.type][2]}</span> ${s.title}</b><span>${s.by}</span></div><span class="stars">${'★'.repeat(s.rating || 0)}</span></li>`).join('')}</ul>`;
     }).join('') || (now.length ? '' : '<p class="muted">Nothing here yet.</p>');
   }
@@ -47,5 +52,8 @@
 .tile { display: flex; align-items: flex-end; padding: 6px; box-sizing: border-box; font-size: .65rem; line-height: 1.2; color: var(--text-secondary); overflow: hidden; }
 .booklist .tile { font-size: .45rem; padding: 3px; }
 .kind { font-size: .9rem; }
+.top { list-style: none; padding: 0; margin: 0; }
+.top .rbook { position: relative; }
+.top .rank { position: absolute; top: -10px; left: -8px; z-index: 1; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--bg); border: 1px solid var(--accent-line); color: var(--accent-line); font-family: var(--data); font-size: .85rem; font-weight: 600; }
 </style>
 </main><script src="nav.js"></script></body></html>
