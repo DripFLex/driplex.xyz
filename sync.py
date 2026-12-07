@@ -85,6 +85,15 @@ def detail_keys(text):
     return set(re.findall(r"^\s*'(\d{4}-\d\d-\d\d\|\w+)':", text, re.M))
 
 
+def add_to_details(text, extras):
+    """Add hr/kcal to existing one-line entries that have no hr yet (multi-line entries are left alone)."""
+    for k, v in extras.items():
+        m = re.search(r"^  '" + re.escape(k) + r"': \{ (?!.*\bhr:)", text, re.M)
+        if m:
+            text = text[:m.end()] + ''.join(f'{f}: {js(x)}, ' for f, x in v.items()) + text[m.end():]
+    return text
+
+
 def render_details(text, new):
     head = 'const DETAILS = {\n'
     i = text.index(head) + len(head)
@@ -183,7 +192,7 @@ def hevy_workouts(since):
 
 def collect(g, acts, keys, today, seen):
     since = (today - dt.timedelta(days=LOOKBACK_DAYS)).isoformat()
-    new, details = [], {}
+    new, details, extras = [], {}, {}
     bootstrap, seen = seen is None, set(seen or ())
 
     for w in hevy_workouts(since):
@@ -191,9 +200,9 @@ def collect(g, acts, keys, today, seen):
         if already_there(acts + new, w['_date'], W, secs):
             continue
         new.append((w['_date'], W, secs, '0'))
-        key = f"{w['_date']}|{W}"
-        if key not in keys and hevy_ex(w):
-            details[key] = {'ex': hevy_ex(w)}
+        key, ex = f"{w['_date']}|{W}", hevy_ex(w)
+        if key not in keys and ex:
+            details[key] = {'ex': ex}
 
     for a in g.get_activities_by_date(since, today.isoformat()):
         date, sport = a['startTimeLocal'][:10], sport_of(a['activityType']['typeKey'])
@@ -201,12 +210,18 @@ def collect(g, acts, keys, today, seen):
         if not garmin_is_new(seen, bootstrap, acts, str(a['activityId']), date, sport, secs):
             continue
         hr = [round(a['averageHR']), round(a['maxHR'])] if a.get('averageHR') and a.get('maxHR') else None
+        watch = {**({'hr': hr} if hr else {}), **({'kcal': round(a['calories'])} if a.get('calories') else {})}
         if sport == W and (date, W) in [(n[0], n[1]) for n in new]:
             # Hevy already added today's gym session in this run: add the watch's heart rate and calories to it
             if key in details:
-                details[key] = {**({'hr': hr} if hr else {}), **({'kcal': round(a['calories'])} if a.get('calories') else {}), **details[key]}
+                details[key] = {**watch, **details[key]}
             continue
         if sport == W and already_there(acts, date, W, secs):
+            # Gym session published on an earlier night (the watch synced late): add the watch's numbers to it
+            if watch and key in keys:
+                extras[key] = watch
+            elif watch:
+                details[key] = watch
             continue
         new.append((date, sport, secs, '0' if sport == W else km_text(a.get('distance'))))
         if key in keys or key in details:
@@ -228,7 +243,7 @@ def collect(g, acts, keys, today, seen):
             d['zones'], d['zoneSrc'] = [round((z.get('secsInZone') or 0) * 100 / total) for z in zones], 'watch'
         if d:
             details[key] = d
-    return new, details, seen
+    return new, details, extras, seen
 
 
 def body_values(g, today):
@@ -287,9 +302,9 @@ def main(dry_run):
 
     g = garmin()
     seen = set(json.loads(SEEN.read_text())) if SEEN.exists() else None
-    new, details, seen = collect(g, acts, keys, today, seen)
+    new, details, extras, seen = collect(g, acts, keys, today, seen)
     out = {'activities.js': (render_activities(act_text, acts + new) if new else act_text, act_crlf),
-           'details.js': (render_details(det_text, details) if details else det_text, det_crlf),
+           'details.js': (render_details(add_to_details(det_text, extras), details), det_crlf),
            'body.js': (render_body(body_text, body_values(g, today)), body_crlf)}
 
     # Check before writing: every session kept, sorted, and every new detail matches a session
@@ -299,7 +314,7 @@ def main(dry_run):
     assert all(any(f'{a[0]}|{a[1]}' == k for a in after) for k in details), 'detail without a session'
     assert len(BODY_RE.findall(out['body.js'][0])) == 8, 'body.js keys'
 
-    print(f'{today}: {len(new)} new session(s): {new or "-"}; {len(details)} detail(s)')
+    print(f'{today}: {len(new)} new session(s): {new or "-"}; {len(details)} detail(s); watch data added to {list(extras) or "-"}')
     changed = [n for n, (t, _) in out.items() if t != read(n)[0]]
     print('changed:', changed or 'nothing')
     if dry_run:
@@ -308,11 +323,13 @@ def main(dry_run):
         return
     for n, (t, crlf) in out.items():
         write(n, t, crlf)
+    # Save the handled ids as soon as the files hold those sessions: if git fails below, the next run
+    # commits the files and must not add the same Garmin sessions a second time
+    SEEN.write_text(json.dumps(sorted(seen)))
     git('add', *out)
     # Ask git, not the files on disk: a run that wrote but failed to commit must be committed next time
     if subprocess.run(['git', '-C', str(ROOT), 'diff', '--cached', '--quiet']).returncode != 0:
         git('commit', '-q', '-m', f'data: sync training {today}')
-    SEEN.write_text(json.dumps(sorted(seen)))
     git('push', '-q', 'origin', 'HEAD:main')  # every night, so a push that failed before is retried
     print('pushed', git('rev-parse', '--short', 'HEAD').strip())
 
@@ -357,6 +374,11 @@ def self_test():
     assert dict(BODY_RE.findall(kept))['weight'] == dict(BODY_RE.findall(body))['weight'], 'missing source keeps the old value'
     det, _ = read('details.js')
     assert "'2099-01-01|Run': { hr: [150, 170] }," in render_details(det, {'2099-01-01|Run': {'hr': [150, 170]}})
+    gym = "const DETAILS = {\n  '2026-12-06|WeightTraining': { ex: [['Dip', 3, 54, 12]] },\n  '2026-12-05|Run': { hr: [166, 181] },\n};\n"
+    late = add_to_details(gym, {'2026-12-06|WeightTraining': {'hr': [120, 150], 'kcal': 300}, '2026-12-05|Run': {'hr': [1, 2]}})
+    assert "'2026-12-06|WeightTraining': { hr: [120, 150], kcal: 300, ex: [['Dip', 3, 54, 12]] }," in late, late
+    assert "'2026-12-05|Run': { hr: [166, 181] }," in late, 'an entry with hr is not touched'
+    assert add_to_details(late, {'2026-12-06|WeightTraining': {'hr': [9, 9]}}) == late, 'added only once'
     print('self-test ok')
 
 

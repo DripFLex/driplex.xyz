@@ -117,10 +117,10 @@ button.more { background: none; border: 0; padding: 0; cursor: pointer; font: in
     cells.push(`<i class="${k === today ? 'today' : ''}" title="${k}${m ? ' · ' + Math.round(m) + ' min' : ''}" style="background:var(--t${l});${k > today ? 'opacity:.35;' : ''}${k.startsWith(Y) ? '' : 'visibility:hidden'}"></i>`);
   }
   document.getElementById('heat').innerHTML = cells.join('');
-  // Whole days, not ms: a DST hour must not move a month label to the previous week
 
   // Month names sit above the week column that holds the 1st; bars are hours per month
   const names = Array.from({ length: 12 }, (_, i) => new Date(+Y, i, 1).toLocaleDateString('en-US', { month: 'short' }));
+  // Whole days, not ms: a DST hour must not move a month label to the previous week
   const dayIdx = d => Math.round((d - start) / 864e5);
   document.getElementById('months').innerHTML = names.map((n, i) =>
     `<span style="grid-column:${Math.floor(dayIdx(new Date(+Y, i, 1, 12)) / 7) + 1}">${n}</span>`).join('');

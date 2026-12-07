@@ -35,6 +35,17 @@ jobs:
       # Data-file parsing and merge rules of the nightly sync (stdlib only, no Garmin/Hevy access)
       - name: Sync self-test
         run: python3 sync.py --self-test
+      # Every image host used for covers must be allowed by the CSP in serve.py, or the browser blocks it silently
+      - name: Image hosts allowed
+        run: |
+          python3 - <<'EOF'
+          import re, pathlib, sys
+          csp = re.search(r"img-src([^;]*);", pathlib.Path('serve.py').read_text()).group(1).split()
+          hosts = set(re.findall(r"cover: '(https://[^/']+)", pathlib.Path('shelf.js').read_text()))
+          bad = sorted(h for h in hosts if h not in csp)
+          print('blocked by the CSP in serve.py:', bad) if bad else print(f'OK: {len(hosts)} image hosts allowed')
+          sys.exit(1 if bad else 0)
+          EOF
       # serve.py must serve the site and nothing else (no .git, scripts, README, folder listings)
       - name: Server check
         run: |

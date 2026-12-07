@@ -14,6 +14,7 @@ Then open http://localhost:8123. The map needs a server (it fetches the country 
 
 - Pages: `index.html`, `about.html`, `now.html`, `blog.html` (+ one file per post, e.g. `why-this-site.html`), `shelf.html`, `photos.html`, `map.html`, `training.html`, `stuff.html`
 - `style.css`: shared styles (dark/light theme tokens in `:root`); `nav.js`: left sidebar + theme toggle, injected on every page
+- `goals.js`: goals and side quests, used by Home and Stuff (the race goal comes from `race.js`, the books count from `shelf.js`)
 - `shelf.js`: books, films and series (current and finished, with rating), used by Home, Now and Shelf. Edit them here only; one line per title, see the comment at the top.
 - `photos.js`: photo albums (year, place, map point, country code), used by Photos and Map. The image files are not in git (see Deploy).
 - `data/countries-110m.json`: country shapes for the map (world-atlas 2.0.2)
@@ -36,7 +37,9 @@ Then open http://localhost:8123. The map needs a server (it fetches the country 
 The site runs on the home Ubuntu server `ai-server`, private to the tailnet for now:
 
 - Checkout in `~/driplex`, with its git data moved to `~/.driplex.git` so `.git` is never served.
-- `crontab`: `*/15 * * * * cd /home/philippe/driplex && git pull -q --rebase --autostash` picks up every push to `main`; `@reboot python3 /home/philippe/driplex/serve.py 8090 /home/philippe/driplex` starts the server on 127.0.0.1:8090.
+- `crontab`:
+  - `*/15 * * * * cd /home/philippe/driplex && old=$(git rev-parse HEAD:serve.py); git pull -q --rebase --autostash; [ "$old" = "$(git rev-parse HEAD:serve.py)" ] || pkill -f 'driplex/serve.py 8090'` picks up every push to `main` and stops `serve.py` when its code changed;
+  - `* * * * * curl -s -o /dev/null --max-time 5 http://127.0.0.1:8090/ || setsid python3 /home/philippe/driplex/serve.py 8090 /home/philippe/driplex >/dev/null 2>&1 &` (re)starts the server on 127.0.0.1:8090 within a minute: after a reboot, a crash or a code change.
 - `tailscale serve --bg 8090` publishes it over HTTPS at the server's tailnet name.
 - Photos are copied by hand into `~/driplex/photos/` (git-ignored, the repo is public). Strip GPS/EXIF first.
 
