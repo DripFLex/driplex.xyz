@@ -12,6 +12,7 @@ const links = [
   ['shelf.html', 'SHELF', '<path d="M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3z"/><path d="M21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z"/>'],
   ['training.html', 'TRAINING', '<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>'],
   ['stuff.html', 'STUFF', '<path d="M12 3 3 8v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/>'],
+  ['message.html', 'TEXT ME', '<path d="M4 20l1.5-4A8 8 0 1 1 9 19.5z"/>'],
 ];
 const here = location.pathname.split('/').pop() || 'index.html';
 const nav = document.createElement('nav');

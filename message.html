@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Send a message · Philippe Hennericy</title><meta name="description" content="Send Philippe Hennericy a message."><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&display=swap"><link rel="stylesheet" href="style.css"><script>try{document.documentElement.classList.toggle('light',localStorage.getItem('theme')==='light')}catch(e){}</script></head><body><main>
+<h1>Send me a message</h1>
+<p class="lead">It lands straight on my phone. Leave your email or Instagram if you want an answer.</p>
+<form class="msg" id="msg">
+  <input name="contact" maxlength="200" autocomplete="email" placeholder="Your email or @instagram (so I can write back)" aria-label="Your email or Instagram">
+  <textarea name="message" required maxlength="2000" rows="5" placeholder="What's on your mind? Ask anything or just say hi" aria-label="Message"></textarea>
+  <input name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+  <button type="submit">Send</button>
+  <p class="muted" id="status" role="status"></p>
+</form>
+<p class="muted">Or find me on <a class="u" href="https://www.instagram.com/philippehenn/">Instagram</a>.</p>
+<script>
+  const form = document.getElementById('msg'), status = document.getElementById('status');
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const button = form.querySelector('button'); button.disabled = true; status.textContent = 'Sending…';
+    try {
+      const r = await fetch('/message', { method: 'POST', body: new URLSearchParams(new FormData(form)) });
+      if (!r.ok) throw r.status;
+      form.reset(); status.textContent = "Thanks! Got it, I'll get back to you if you left a way to reach you.";
+    } catch (code) {
+      status.textContent = code === 429 ? 'Too many messages for now, try again later.' : "Couldn't send it, try again later.";
+    }
+    button.disabled = false;
+  };
+</script>
+</main><script src="nav.js"></script></body></html>

@@ -54,4 +54,7 @@ jobs:
           for p in / /training.html /favicon.svg /robots.txt; do [ "$(code $p)" = 200 ] || { echo "FAIL $p"; exit 1; }; done
           for p in /.git /.github/workflows/ci.yml /sync.py /serve.py /README.md /data/ /nope /../../etc/passwd; do [ "$(code $p)" = 404 ] || { echo "FAIL $p"; exit 1; }; done
           curl -sI http://127.0.0.1:8090/ | grep -qi '^content-security-policy:' || { echo "FAIL: no CSP"; exit 1; }
+          post() { curl -s -o /dev/null -w '%{http_code}' -d "$2" "http://127.0.0.1:8090$1"; }
+          [ "$(post /message 'message=hi&contact=@ci')" = 204 ] && [ "$(post /message 'message=')" = 400 ] && [ "$(post /nope 'message=hi')" = 404 ] || { echo "FAIL: /message"; exit 1; }
+          grep -q '"contact": "@ci"' ~/driplex-messages.jsonl || { echo "FAIL: message not saved"; exit 1; }
           echo OK
