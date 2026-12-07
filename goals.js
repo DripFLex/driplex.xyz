@@ -7,7 +7,7 @@ const GOALS = [
 const QUESTS = [
   ['Build my own corner of the web', 'In progress'],
   ['Read more books', `${SHELF.filter(s => s.type === 'book' && s.status === 'now').length} in progress`],
-  ['Reach Grandmaster in League of Legends', ''], ['Get RHCSA certified', ''], ['Find my life partner (maybe)', ''],
+  ['Reach Grandmaster in League of Legends', ''], ['Get RHCSA certified', ''],
 ];
 const goalRows = (list, check) => list.map(([t, d]) =>
   `<li><div><span class="t">${check ? '<span class="check">○</span>' : ''}${t}</span><span class="fill"></span><span class="d">${d}</span></div></li>`).join('');
