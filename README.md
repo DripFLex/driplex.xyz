@@ -1,6 +1,6 @@
 # Philippe Hennericy · personal site
 
-Static personal site (plain HTML/CSS/JS, no build step).
+Static personal site (plain HTML/CSS/JS, no build step). Design heavily inspired by [araujo.zip](https://araujo.zip/), credited on the About page.
 
 ## Run locally
 
@@ -12,7 +12,7 @@ Then open http://localhost:8123. The map needs a server (it fetches the country 
 
 ## Files
 
-- Pages: `index.html`, `about.html`, `now.html`, `blog.html` (+ one file per post, e.g. `why-this-site.html`), `shelf.html`, `photos.html`, `map.html`, `training.html`, `stuff.html`
+- Pages: `index.html`, `about.html`, `now.html`, `blog.html` (+ one file per post, e.g. `why-this-site.html`, `posting-it-anyway.html`), `shelf.html`, `photos.html`, `map.html`, `training.html`, `stuff.html`
 - `style.css`: shared styles (dark/light theme tokens in `:root`); `nav.js`: left sidebar + theme toggle, injected on every page
 - `goals.js`: goals and side quests, used by Home and Stuff (the race goal comes from `race.js`, the books count from `shelf.js`)
 - `shelf.js`: books, films and series (current and finished, with rating), used by Home, Now and Shelf. Edit them here only; one line per title, see the comment at the top.
