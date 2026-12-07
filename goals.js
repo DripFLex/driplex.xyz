@@ -10,7 +10,7 @@ const QUESTS = [
   ['Reach Grandmaster in League of Legends', ''],
   ['Get RHCE certified', 'Red Hat Certified Engineer'], ['Get OpenShift certified', 'Red Hat OpenShift Administrator'],
   ['Run a marathon', ''], ['Finish a triathlon', ''],
-  ['Road trip the Golden Circle', 'Iceland'], ['Get my own apartment', 'by June 2028'],
+  ['Drive the Ring Road', 'Iceland'], ['Get my own apartment', 'by June 2028'],
 ];
 const goalRows = (list, check) => list.map(([t, d]) =>
   `<li><div><span class="t">${check ? '<span class="check">○</span>' : ''}${t}</span><span class="fill"></span><span class="d">${d}</span></div></li>`).join('');
