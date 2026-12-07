@@ -4,10 +4,10 @@ import functools, http.server, os, sys
 
 # Only site files are served: no dotfiles (.git, .github), no sync.py/serve.py/README, no folder listings.
 ALLOWED = {'.html', '.css', '.js', '.json', '.svg', '.jpg', '.jpeg', '.png', '.webp', '.txt', '.ico'}
-# Every third party the pages load from (book covers redirect to archive.org; series posters from TVmaze); anything else is blocked.
+# Every third party the pages load from (book covers redirect to archive.org; series posters from TVmaze, film posters from Wikipedia); anything else is blocked.
 CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net; "
        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src https://fonts.gstatic.com; "
-       "img-src 'self' data: https://covers.openlibrary.org https://archive.org https://*.archive.org https://static.tvmaze.com https://unpkg.com; connect-src 'self'; "
+       "img-src 'self' data: https://covers.openlibrary.org https://archive.org https://*.archive.org https://static.tvmaze.com https://upload.wikimedia.org https://unpkg.com; connect-src 'self'; "
        "object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'")
 HEADERS = {
     'Cache-Control': 'no-cache',  # the daily data sync shows up at once; unchanged files still get a 304
