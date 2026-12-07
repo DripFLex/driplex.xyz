@@ -2,13 +2,13 @@
 // Image files live in photos/ on the server only (git-ignored); strip GPS/EXIF before adding one.
 // country: ISO 3166 numeric code, as in data/countries-110m.json
 const ALBUMS = [
-  { year: 2026, title: 'Lac du Mont-Cenis', where: 'Alps, France · on the road to Turin', country: '250', at: [45.2386, 6.9245], photos: [
+  { year: 2024, title: 'Lac du Mont-Cenis', where: 'September · Alps, France · on the road to Turin', country: '250', at: [45.2386, 6.9245], photos: [
     ['mont-cenis.jpg', 'Friends looking over the Lac du Mont-Cenis'],
     ['mont-cenis-2.jpg', 'The Lac du Mont-Cenis and its small ponds under a cloudy blue sky'],
     ['mont-cenis-3.jpg', 'The road along the lake, mountains in the clouds'],
     ['mont-cenis-4.jpg', 'Turquoise lake water and the mountain slope behind it'],
   ] },
-  { year: 2026, title: 'Turin', where: 'Italy', country: '380', at: [45.0703, 7.6869], photos: [
+  { year: 2024, title: 'Turin', where: 'September · Italy', country: '380', at: [45.0703, 7.6869], photos: [
     ['turin-3.jpg', 'Equestrian statue on Piazza San Carlo'],
     ['turin-4.jpg', 'The Chiesa di San Massimo at night'],
     ['turin-1.jpg', 'A busy crossroads under a bright cloudy sky'],
