@@ -22,7 +22,7 @@
       `<div class="rbook">${coverImg(s)}<b>${s.title}</b><span>${KINDS[s.type][2]} ${s.by}</span></div>`).join('');
     const tops = Object.keys(KINDS).filter(t => !k || t === k)
       .map(t => [t, items.filter(s => s.type === t && s.rank).sort((a, b) => a.rank - b.rank)]).filter(([, l]) => l.length);
-    document.getElementById('tops').innerHTML = tops.map(([t, l]) => `<div class="label">My top ${KINDS[t][0].toLowerCase()}</div><ol class="reading top">${l.map(s =>
+    document.getElementById('tops').innerHTML = tops.map(([t, l]) => `<div class="label">My top ${KINDS[t][0].toLowerCase()} <span class="muted">· as of ${TOPS_AS_OF}</span></div><ol class="reading top">${l.map(s =>
       `<li class="rbook"><span class="rank">${s.rank}</span>${coverImg(s)}<b>${s.title}</b><span>${s.by}</span></li>`).join('')}</ol>`).join('');
     const years = [...new Set(done.map(s => s.status))].sort((a, b) => (a === 'seen') - (b === 'seen') || b - a);
     document.getElementById('byyear').innerHTML = years.map(y => {

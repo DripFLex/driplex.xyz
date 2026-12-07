@@ -6,16 +6,18 @@
 const SHELF = [
   { type: 'book', title: "L'art subtil de s'en foutre", by: 'Mark Manson', cover: 13225684, status: 'now' },
   { type: 'book', title: 'Des fleurs pour Algernon', by: 'Daniel Keyes', cover: 12947693, status: 'now' },
-  { type: 'series', title: 'Vikings', by: 'Michael Hirst', cover: 'https://static.tvmaze.com/uploads/images/medium_portrait/286/715906.jpg', status: 'seen', rank: 1 },
-  { type: 'series', title: 'The Last Kingdom', by: 'Stephen Butchard', cover: 'https://static.tvmaze.com/uploads/images/medium_portrait/353/883061.jpg', status: 'seen', rank: 2 },
-  { type: 'series', title: 'The 100', by: 'Jason Rothenberg', cover: 'https://static.tvmaze.com/uploads/images/medium_portrait/477/1194981.jpg', status: 'seen', rank: 3 },
-  { type: 'film', title: 'The Hunger Games (the saga)', by: 'Gary Ross, Francis Lawrence', cover: 'https://upload.wikimedia.org/wikipedia/en/4/42/HungerGamesPoster.jpg', status: 'seen', rank: 1 },
-  { type: 'film', title: 'The Last Kingdom: Seven Kings Must Die', by: 'Edward Bazalgette', cover: 'https://upload.wikimedia.org/wikipedia/en/1/15/Last_kingdom_seven_kings_must_die.png', status: 'seen', rank: 2 },
-  { type: 'film', title: 'Les Gardiens de la Galaxie', by: 'James Gunn', cover: 'https://upload.wikimedia.org/wikipedia/en/3/33/Guardians_of_the_Galaxy_%28film%29_poster.jpg', status: 'seen', rank: 3 },
-  { type: 'book', title: 'Un avion sans elle', by: 'Michel Bussi', cover: 13188959, status: 'seen', rank: 1 },
-  { type: 'book', title: 'CHERUB: Brigands M.C.', by: 'Robert Muchamore', cover: 9681785, status: 'seen', rank: 2 }, // 'Vandale' in French; English title because no French cover exists
-  { type: 'book', title: "La Guerre des clans : Retour à l'état sauvage", by: 'Erin Hunter', cover: 10313403, status: 'seen', rank: 3 },
+  { type: 'series', title: 'Vikings', rating: 5, by: 'Michael Hirst', cover: 'https://static.tvmaze.com/uploads/images/medium_portrait/286/715906.jpg', status: 'seen', rank: 1 },
+  { type: 'series', title: 'The Last Kingdom', rating: 5, by: 'Stephen Butchard', cover: 'https://static.tvmaze.com/uploads/images/medium_portrait/353/883061.jpg', status: 'seen', rank: 2 },
+  { type: 'series', title: 'The 100', rating: 4, by: 'Jason Rothenberg', cover: 'https://static.tvmaze.com/uploads/images/medium_portrait/477/1194981.jpg', status: 'seen', rank: 3 },
+  { type: 'film', title: 'The Hunger Games (the saga)', rating: 5, by: 'Gary Ross, Francis Lawrence', cover: 'https://upload.wikimedia.org/wikipedia/en/4/42/HungerGamesPoster.jpg', status: 'seen', rank: 1 },
+  { type: 'film', title: 'The Last Kingdom: Seven Kings Must Die', rating: 5, by: 'Edward Bazalgette', cover: 'https://upload.wikimedia.org/wikipedia/en/1/15/Last_kingdom_seven_kings_must_die.png', status: 'seen', rank: 2 },
+  { type: 'film', title: 'Les Gardiens de la Galaxie', rating: 5, by: 'James Gunn', cover: 'https://upload.wikimedia.org/wikipedia/en/3/33/Guardians_of_the_Galaxy_%28film%29_poster.jpg', status: 'seen', rank: 3 },
+  { type: 'book', title: 'Un avion sans elle', rating: 5, by: 'Michel Bussi', cover: 13188959, status: 'seen', rank: 1 },
+  { type: 'book', title: 'CHERUB: Brigands M.C.', rating: 5, by: 'Robert Muchamore', cover: 9681785, status: 'seen', rank: 2 }, // 'Vandale' in French; English title because no French cover exists
+  { type: 'book', title: "La Guerre des clans : Retour à l'état sauvage", rating: 3, by: 'Erin Hunter', cover: 10313403, status: 'seen', rank: 3 },
 ];
+// When the tops were last reviewed; change it when you reorder them
+const TOPS_AS_OF = 'December 2026';
 const KINDS = { book: ['Books', 'Reading', '📖'], film: ['Films', 'Watching', '🎬'], series: ['Series', 'Watching', '📺'] };
 const current = SHELF.filter(s => s.status === 'now');
 const coverImg = s => !s.cover ? `<span class="tile">${s.title}</span>`

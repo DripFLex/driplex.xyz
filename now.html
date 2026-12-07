@@ -1,14 +1,18 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Now · Philippe Hennericy</title><meta name="description" content="What Philippe Hennericy is doing now."><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&display=swap"><link rel="stylesheet" href="style.css"><script>try{document.documentElement.classList.toggle('light',localStorage.getItem('theme')==='light')}catch(e){}</script></head><body><main>
 <h1>What I'm doing now</h1>
-<p class="muted">This is a <a class="u" href="https://nownownow.com/about">now page</a>. Last updated: November 2026</p>
+<p class="muted">This is a <a class="u" href="https://nownownow.com/about">now page</a>. Last updated: December 2026</p>
 <h2>This site</h2>
-<p>Building my own corner of the web, starting from a blank page: projects, training and things noticed along the way.</p>
+<p>Getting it ready to go public. It is not perfect and I am <a class="u" href="posting-it-anyway.html">posting it anyway</a>.</p>
 <h2>Training</h2>
-<p>Running and strength training have become part of how I challenge myself. Consistency matters more than perfection. Check out my <a class="u" href="training.html">training</a> and <a class="u" href="stuff.html">goals</a>.</p>
+<p>Running and strength training have become part of how I challenge myself. Training for the <span id="race"></span>. Consistency matters more than perfection. Check out my <a class="u" href="training.html">training</a> and <a class="u" href="stuff.html">goals</a>.</p>
+<h2>Learning</h2>
+<p>Working towards the RHCSA (Red Hat Linux administration). Running this site on my own Ubuntu server is part of the practice.</p>
 <div class="label">At a glance</div>
 <ul class="rows"><li><div><span class="t">Last trained</span><span class="fill"></span><span class="d" id="lastTrained"></span></div></li><li><div><span class="t">Reading</span><span class="fill"></span><span class="d" id="nowReading"></span></div></li><li><div><span class="t">Watching</span><span class="fill"></span><span class="d" id="nowWatching"></span></div></li></ul>
 <script src="activities.js"></script>
 <script src="shelf.js"></script>
+<script src="race.js"></script>
+<script>document.getElementById('race').textContent = `${RACE.name} on ${new Date(RACE.date + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}, aiming for ${RACE.goal}`;</script>
 <script>for (const [id, book] of [['nowReading', true], ['nowWatching', false]]) document.getElementById(id).textContent = current.filter(s => (s.type === 'book') === book).map(s => s.title).join(' · ') || '—';</script>
 <script>document.getElementById('lastTrained').textContent = sportName(ACTIVITIES[0][1]) + ' · ' + actLine(ACTIVITIES[0]);</script>
 </main><script src="nav.js"></script></body></html>
