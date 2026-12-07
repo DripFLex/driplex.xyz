@@ -44,6 +44,14 @@ The site runs on the home Ubuntu server `ai-server`, private to the tailnet for 
 - `tailscale serve --bg 8090` publishes it over HTTPS at the server's tailnet name.
 - Photos are copied by hand into `~/driplex/photos/` (git-ignored, the repo is public). Strip GPS/EXIF first.
 
+## Monthly releases
+
+- `main` is what is live. Improvements go to the `dev` branch during the month.
+- Test copy: `~/driplex-dev` (git data in `~/.driplex-dev.git`, `photos` is a link to `~/driplex/photos`) follows `dev`, served on 127.0.0.1:8091 and only over Tailscale at `https://ai-server.taildcd263.ts.net:8443` (`tailscale serve --bg --https=8443 8091`). Same two cron lines as above, with `driplex-dev` and port 8091.
+- The daily sync only commits to `main`, so the test copy shows older training data. Don't edit `activities.js`, `body.js` or `details.js` on `dev`.
+- Its message box is real: messages go to the same inbox and phone.
+- Start of the month: merge `dev` into `main`, then `gh release create v1.N.0`. Urgent fixes go straight to `main` as `v1.N.1`, then merge `main` into `dev`.
+
 ## Going public
 
 Live since 2026-12-07: https://driplex.xyz, Always Use HTTPS on. Soft launch (noindex) ended the same day: search engines may list it.
