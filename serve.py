@@ -86,12 +86,25 @@ class Site(http.server.SimpleHTTPRequestHandler):
         if self.command != 'HEAD':
             self.wfile.write(body)
 
+def parts(text, n=350):
+    # a phone notification shows only ~10 lines, so a long message goes out in short numbered pushes
+    out = []
+    while len(text) > n:
+        cut = max(text.rfind('\n', 0, n), text.rfind(' ', 0, n))
+        cut = cut if cut > 0 else n
+        out.append(text[:cut].rstrip())
+        text = text[cut:].lstrip()
+    return out + [text]
+
 def notify(body):
     try:
         with open(TOPIC) as f:
             topic = f.read().strip()
-        req = urllib.request.Request(f'https://ntfy.sh/{topic}', body.encode(), {'Title': 'New message on driplex'})
-        urllib.request.urlopen(req, timeout=10).close()
+        chunks = parts(body)
+        for i, chunk in enumerate(chunks, 1):  # one after another, so they arrive in order
+            title = 'New message on driplex' + (f' ({i}/{len(chunks)})' if len(chunks) > 1 else '')
+            req = urllib.request.Request(f'https://ntfy.sh/{topic}', chunk.encode(), {'Title': title})
+            urllib.request.urlopen(req, timeout=10).close()
     except Exception as e:  # the message is already saved in INBOX; a lost push is not lost data
         print('ntfy failed:', e, file=sys.stderr)
 
