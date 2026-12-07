@@ -12,9 +12,9 @@ Then open http://localhost:8123. The map needs a server (it fetches the country 
 
 ## Files
 
-- Pages: `index.html`, `about.html`, `now.html`, `blog.html` (+ one file per post, e.g. `why-this-site.html`), `books.html`, `photos.html`, `map.html`, `training.html`, `stuff.html`
+- Pages: `index.html`, `about.html`, `now.html`, `blog.html` (+ one file per post, e.g. `why-this-site.html`), `shelf.html`, `photos.html`, `map.html`, `training.html`, `stuff.html`
 - `style.css`: shared styles (dark/light theme tokens in `:root`); `nav.js`: left sidebar + theme toggle, injected on every page
-- `books.js`: books (currently reading and finished), used by Home, Now and Books. Edit books here only.
+- `shelf.js`: books, films and series (current and finished, with rating), used by Home, Now and Shelf. Edit them here only; one line per title, see the comment at the top.
 - `photos.js`: photo albums (year, place, map point, country code), used by Photos and Map. The image files are not in git (see Deploy).
 - `data/countries-110m.json`: country shapes for the map (world-atlas 2.0.2)
 - `activities.js`: all sessions, newest first (Strava history up to 2026-11-07, then Garmin + Hevy), used by Home, Now and Training

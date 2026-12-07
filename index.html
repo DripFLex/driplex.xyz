@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Philippe Hennericy</title><meta name="description" content="Philippe Hennericy's personal site: training, books, photos and what I'm up to."><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&display=swap"><link rel="stylesheet" href="style.css"><script>try{document.documentElement.classList.toggle('light',localStorage.getItem('theme')==='light')}catch(e){}</script></head><body><main>
 <h1>Philippe Hennericy</h1>
-<p class="lead">Exploring new technologies, sharpening my mind, and building a stronger, healthier body. Occasionally lost in <a class="hl" href="books.html">a good story</a>.</p>
+<p class="lead">Exploring new technologies, sharpening my mind, and building a stronger, healthier body. Occasionally lost in <a class="hl" href="shelf.html">a good story</a>.</p>
 <div class="social"><a href="https://www.instagram.com/philippehenn/">Instagram</a><a href="https://www.linkedin.com/in/philippe-hennericy-1505a3288/">LinkedIn</a><a href="https://github.com/DripFLex">GitHub</a><a href="https://op.gg/fr/lol/summoners/euw/BIG%20DRIP-EXXD">OP.GG</a></div>
 <div class="label">Recently updated</div>
 <ul class="rows"><li><a href="why-this-site.html"><span class="t">Why this site</span><span class="fill"></span><span class="d">Nov 29, 2026</span></a></li></ul>
@@ -13,11 +13,11 @@
     <script>{ const a = ACTIVITIES[0]; document.getElementById('lastAct').innerHTML = `<span class="ic">${sportIcon(a[1])}</span><span><b>${sportName(a[1])}</b><br><span class="muted data" style="font-size:.8rem">${actLine(a)}</span></span>`; }</script>
   </div>
   <div>
-    <div class="label">Currently reading</div>
+    <div class="label">Right now</div>
     <div class="books" id="reading"></div>
-    <script src="books.js"></script>
-    <script>document.getElementById('reading').innerHTML = reading.map(b => `<div class="book" title="${b.title} · ${b.author}">${coverImg(b)}</div>`).join('');</script>
-    <a class="more" href="books.html">All books →</a>
+    <script src="shelf.js"></script>
+    <script>document.getElementById('reading').innerHTML = current.map(s => `<div class="book" title="${s.title} · ${s.by}">${coverImg(s)}</div>`).join('');</script>
+    <a class="more" href="shelf.html">Books, films &amp; series →</a>
   </div>
 </div>
 <div id="race"></div>

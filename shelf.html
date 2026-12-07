@@ -1,0 +1,51 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Shelf · Philippe Hennericy</title><meta name="description" content="Books, films and series: what Philippe Hennericy is reading and watching, and what he thought of them."><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&display=swap"><link rel="stylesheet" href="style.css"><script>try{document.documentElement.classList.toggle('light',localStorage.getItem('theme')==='light')}catch(e){}</script></head><body><main>
+<h1>Shelf</h1>
+<p class="lead">Books, films and series: what I'm into right now, and what I thought of the rest.<br><span class="muted data" style="font-size:.8rem" id="count"></span></p>
+<nav class="filters" id="filters" aria-label="Filter"></nav>
+<div class="label" id="nowlabel">Right now</div>
+<div class="reading" id="now"></div>
+<div id="byyear"></div>
+<script src="shelf.js"></script>
+<script>
+  // Filter from the URL hash (#book, #film, #series), so a filtered view can be linked
+  function draw() {
+    const k = KINDS[location.hash.slice(1)] ? location.hash.slice(1) : '';
+    const items = SHELF.filter(s => !k || s.type === k), done = items.filter(s => s.status !== 'now');
+    document.getElementById('filters').innerHTML = [['', 'All'], ...Object.entries(KINDS).map(([t, [n]]) => [t, n])].map(([t, n]) =>
+      `<a href="#${t}" class="${t === k ? 'on' : ''}">${n} · ${SHELF.filter(s => !t || s.type === t).length}</a>`).join('');
+    document.getElementById('count').textContent = `${items.length} in total · ${done.length} finished`;
+    const now = items.filter(s => s.status === 'now');
+    document.getElementById('nowlabel').textContent = k ? `Currently ${KINDS[k][1].toLowerCase()}` : 'Right now';
+    document.getElementById('nowlabel').hidden = !now.length;
+    document.getElementById('now').innerHTML = now.map(s =>
+      `<div class="rbook">${coverImg(s)}<b>${s.title}</b><span>${KINDS[s.type][2]} ${s.by}</span></div>`).join('');
+    const years = [...new Set(done.map(s => s.status))].sort((a, b) => b - a);
+    document.getElementById('byyear').innerHTML = years.map(y => {
+      const list = done.filter(s => s.status === y);
+      return `<div class="label">${y} · ${list.length}</div><ul class="booklist">${list.map(s =>
+        `<li>${coverImg(s)}<div><b><span class="kind" title="${KINDS[s.type][0]}">${KINDS[s.type][2]}</span> ${s.title}</b><span>${s.by}</span></div><span class="stars">${'★'.repeat(s.rating || 0)}</span></li>`).join('')}</ul>`;
+    }).join('') || (now.length ? '' : '<p class="muted">Nothing here yet.</p>');
+  }
+  draw(); addEventListener('hashchange', draw);
+</script>
+<style>
+.reading { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px; }
+.rbook { display: flex; flex-direction: column; gap: .3rem; }
+.rbook img, .rbook .tile { width: 100%; aspect-ratio: 2/3; object-fit: cover; border-radius: 4px; border: 1px solid var(--border); background: var(--bg-hover); }
+.rbook b { font-size: .95rem; line-height: 1.3; margin-top: .3rem; }
+.rbook span, .booklist span { font-family: var(--data); font-size: .75rem; color: var(--text-secondary); }
+.booklist { list-style: none; padding: 0; margin: 0; }
+.booklist li { display: flex; gap: .9rem; align-items: center; padding: .5rem 0; border-bottom: 1px dotted var(--border); }
+.booklist img, .booklist .tile { width: 36px; height: 54px; object-fit: cover; border-radius: 2px; background: var(--bg-hover); }
+.booklist div { flex: 1; display: flex; flex-direction: column; }
+.booklist .stars { color: var(--accent-line); letter-spacing: .1em; }
+</style>
+<style>
+.filters { display: flex; gap: 6px; margin: 0 0 1.2rem; flex-wrap: wrap; }
+.filters a { font-family: var(--data); font-size: .75rem; padding: .25rem .7rem; border: 1px solid var(--border); border-radius: 99px; color: var(--text-secondary); text-decoration: none; }
+.filters a.on { color: var(--text); border-color: var(--accent-line); }
+.tile { display: flex; align-items: flex-end; padding: 6px; box-sizing: border-box; font-size: .65rem; line-height: 1.2; color: var(--text-secondary); overflow: hidden; }
+.booklist .tile { font-size: .45rem; padding: 3px; }
+.kind { font-size: .9rem; }
+</style>
+</main><script src="nav.js"></script></body></html>
