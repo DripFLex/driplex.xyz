@@ -117,19 +117,29 @@ const BODY = {{
 // One weigh-in per day for the trend charts, oldest first: [date, kg, body fat %, muscle kg]; null = weight-only weigh-in
 const WEIGHINS = [
 {weighins}];
+// Garmin VO2 max estimates for the trend chart, oldest first: [date, value]; a row only on days Garmin recomputed it
+const VO2 = [
+{vo2}];
 """
 WEIGHINS_RE = re.compile(r'const WEIGHINS = \[\n(.*?)\];', re.S)
+VO2_RE = re.compile(r"\['(\d{4}-\d\d-\d\d)', ([\d.]+)\]")
 
 
 def render_body(old_text, values):
-    """values: key -> dict, or None to keep the current value; 'weighins': daily rows (none = keep the old list)."""
+    """values: key -> dict, or None to keep the current value; 'weighins': daily rows (none = keep the old list);
+    'vo2': the latest [date, value] estimate, added to the VO2 history already in old_text (same day replaces)."""
     old = dict(BODY_RE.findall(old_text))
     keys = ['vo2max', 'restingHr', 'weight', 'bodyFat', 'muscle', 'height', 'sleep']
     rows = ''.join(f'  {js(r)},\n' for r in values.get('weighins') or [])
     if not rows:
         m = WEIGHINS_RE.search(old_text)
         rows = m.group(1) if m else ''
-    return BODY_TEMPLATE.format(weighins=rows, **{k: js(values[k]) if values.get(k) else old.get(k, 'null') for k in keys})
+    i = old_text.find('const VO2 = [')
+    hist = {d: num(x) for d, x in VO2_RE.findall(old_text[i:])} if i >= 0 else {}
+    if values.get('vo2'):
+        hist[values['vo2'][0]] = values['vo2'][1]
+    vo2 = ''.join(f'  {js([d, x])},\n' for d, x in sorted(hist.items()))
+    return BODY_TEMPLATE.format(weighins=rows, vo2=vo2, **{k: js(values[k]) if values.get(k) else old.get(k, 'null') for k in keys})
 
 
 def daily_weighins(weighs):
@@ -272,8 +282,11 @@ def body_values(g, today):
     v = {}
     ts = g.get_training_status(today.isoformat()) or {}
     vo2 = ((ts.get('mostRecentVO2Max') or {}).get('generic') or {})
-    if vo2.get('vo2MaxValue'):
-        v['vo2max'] = {'value': num(vo2['vo2MaxValue']), 'date': vo2.get('calendarDate', today.isoformat()), 'note': 'Garmin running estimate'}
+    vo2_value = vo2.get('vo2MaxPreciseValue') or vo2.get('vo2MaxValue')  # precise = 42.5 where the plain value says 42.0
+    if vo2_value:
+        vo2_date = vo2.get('calendarDate', today.isoformat())
+        v['vo2max'] = {'value': num(vo2_value), 'date': vo2_date, 'note': 'Garmin running estimate'}
+        v['vo2'] = [vo2_date, num(vo2_value)]
 
     rhr = []
     for i in range(21):  # mean of the last 14 days that have a value
@@ -405,6 +418,10 @@ def self_test():
     with_rows = render_body(body, {'weighins': wi})
     assert "  ['2026-12-05', 72.2, 20.2, 32],\n];" in with_rows and len(BODY_RE.findall(with_rows)) == 8
     assert WEIGHINS_RE.search(render_body(with_rows, {})).group(1) == WEIGHINS_RE.search(with_rows).group(1), 'no weigh-ins keeps the old list'
+    v2 = render_body(render_body(with_rows, {'vo2': ['2099-01-02', 44.1]}), {'vo2': ['2099-01-01', 43]})
+    assert "  ['2099-01-01', 43],\n  ['2099-01-02', 44.1],\n];" in v2 and "['2099-01-02', 44.1]" in render_body(v2, {}), 'VO2 history kept and sorted'
+    assert render_body(v2, {'vo2': ['2099-01-02', 44.3]}).count("'2099-01-02'") == 1, 'one VO2 row per day'
+    assert len(BODY_RE.findall(v2)) == 8, 'VO2 rows are not read as BODY keys'
     det, _ = read('details.js')
     assert "'2099-01-01|Run': { hr: [150, 170] }," in render_details(det, {'2099-01-01|Run': {'hr': [150, 170]}})
     gym = "const DETAILS = {\n  '2026-12-06|WeightTraining': { ex: [['Dip', 3, 54, 12]] },\n  '2026-12-05|Run': { hr: [166, 181] },\n};\n"

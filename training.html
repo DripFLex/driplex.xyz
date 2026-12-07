@@ -92,7 +92,7 @@ button.more { background: none; border: 0; padding: 0; cursor: pointer; font: in
   <div class="muted data" style="font-size:.7rem;margin-top:.75rem">Fitness (CTL) = 42-day avg · Fatigue (ATL) = 7-day avg · Form (TSB) = fitness − fatigue · Load = training minutes per day (the Strava history has no heart rate)</div>
 </div>
 <div class="card trend" id="trend"><div class="label">Trends · last 4 weeks vs the 4 before</div><div id="trendlist"></div><p class="note" id="trendnote"></p></div>
-<div class="card" id="bodytrend" hidden><div class="label" id="bodytrendlabel">Body composition</div><div class="sparks" id="sparks"></div><p class="note" id="bodynote"></p></div>
+<div class="card" id="bodytrend" hidden><div class="label" id="bodytrendlabel">Body &amp; fitness</div><div class="sparks" id="sparks"></div><p class="note" id="bodynote"></p></div>
 <div class="label">Sessions</div>
 <ul class="rows" id="last"></ul>
 <button type="button" class="more" id="showall" aria-expanded="false" aria-controls="last"></button>
@@ -190,15 +190,16 @@ button.more { background: none; border: 0; padding: 0; cursor: pointer; font: in
     };
   } else toggle.remove();
 
-  // Body composition: one sparkline per measure over the last 90 days of weigh-ins (body.js WEIGHINS, one per day)
+  // Body & fitness: one sparkline per measure over the last 90 days (body.js WEIGHINS, one per day, and VO2 from Garmin)
   {
-    const WI = typeof WEIGHINS === 'undefined' ? [] : WEIGHINS, day = 864e5;
+    const WI = typeof WEIGHINS === 'undefined' ? [] : WEIGHINS, V2 = typeof VO2 === 'undefined' ? [] : VO2, day = 864e5;
     const from = new Date(new Date(today + 'T12:00') - 90 * day).toLocaleDateString('en-CA');
-    // [label, column, unit, which way is good: 1 up, -1 down, 0 neither, change below this counts as flat]
-    const M = [['Weight', 1, 'kg', 0, .3], ['Body fat', 2, '%', -1, .3], ['Muscle', 3, 'kg', 1, .2]].map(([n, i, u, good, eps]) => {
-      const pts = WI.filter(w => w[0] >= from && w[i] != null).map(w => [w[0], w[i]]);
+    // [label, rows, column, unit, which way is good: 1 up, -1 down, 0 neither, change below this counts as flat, what a point is]
+    const M = [['Weight', WI, 1, 'kg', 0, .3, 'weigh-ins'], ['Body fat', WI, 2, '%', -1, .3, 'weigh-ins'], ['Muscle', WI, 3, 'kg', 1, .2, 'weigh-ins'],
+      ['VO2 max', V2, 1, '', 1, .3, 'Garmin estimates']].map(([n, rows, i, u, good, eps, what]) => {
+      const pts = rows.filter(w => w[0] >= from && w[i] != null).map(w => [w[0], w[i]]);
       const ch = pts.length > 1 ? pts[pts.length - 1][1] - pts[0][1] : 0;
-      return { n, u, pts, ch, dir: Math.abs(ch) < eps ? 0 : Math.sign(ch), cls: Math.abs(ch) < eps || !good ? 'flat' : Math.sign(ch) === good ? 'good' : 'bad' };
+      return { n, u, pts, ch, what, dir: Math.abs(ch) < eps ? 0 : Math.sign(ch), cls: Math.abs(ch) < eps || !good ? 'flat' : Math.sign(ch) === good ? 'good' : 'bad' };
     });
     const spark = (pts, cls) => {
       const t0 = +new Date(pts[0][0]), t1 = Math.max(+new Date(pts[pts.length - 1][0]), t0 + day);
@@ -212,14 +213,16 @@ button.more { background: none; border: 0; padding: 0; cursor: pointer; font: in
     if (shown.length) {
       document.getElementById('bodytrend').hidden = false;
       document.getElementById('sparks').innerHTML = shown.map(m => `<div><div class="top"><span>${m.n}</span><b class="${m.cls}">${m.ch >= 0 ? '+' : '−'}${Math.abs(m.ch).toFixed(1)}${m.u}</b></div>${spark(m.pts, m.cls)}`
-        + `<span class="now">${m.pts[m.pts.length - 1][1]}${m.u}</span><small>since ${fmtDate(m.pts[0][0])} · ${m.pts.length} weigh-ins</small></div>`).join('');
-      const [, fat, mus] = M;
-      document.getElementById('bodynote').textContent = fat.pts.length < 2 || mus.pts.length < 2 ? 'Body fat and muscle need a few more weigh-ins on the scale.'
+        + `<span class="now">${m.pts[m.pts.length - 1][1]}${m.u}</span><small>since ${fmtDate(m.pts[0][0])} · ${m.pts.length} ${m.what}</small></div>`).join('');
+      const [, fat, mus, vo2] = M, vs = vo2.pts.map(p => p[1]);
+      document.getElementById('bodynote').textContent = (fat.pts.length < 2 || mus.pts.length < 2 ? 'Body fat and muscle need a few more weigh-ins on the scale.'
         : mus.dir > 0 && fat.dir <= 0 ? 'Building muscle while body fat holds or drops. The strength work is paying off.'
         : mus.dir > 0 ? 'Gaining muscle, and a bit of fat with it.'
         : mus.dir < 0 && fat.dir > 0 ? 'Losing muscle and gaining fat: worth a look at training and food.'
         : mus.dir < 0 ? 'Getting lighter, muscle included: keep the protein and the strength work up.'
-        : fat.dir < 0 ? 'Losing fat while keeping muscle.' : 'Holding steady.';
+        : fat.dir < 0 ? 'Losing fat while keeping muscle.' : 'Holding steady.')
+        + (vs.length < 2 ? '' : vo2.dir > 0 ? ' VO2 max is climbing.' : vo2.dir < 0 ? ' VO2 max is slipping: time for more runs.'
+          : Math.min(...vs) < vs[vs.length - 1] - .5 ? ' VO2 max dipped and is climbing back.' : ' VO2 max is holding.');
     }
   }
 
