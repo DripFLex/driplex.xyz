@@ -2,12 +2,12 @@
 // value: number shown; date: day it was measured; note: how it was computed.
 const BODY = {
   vo2max: { value: 42.5, date: '2026-12-05', note: 'Garmin running estimate' },
-  restingHr: { value: 62, date: '2026-12-07', note: '14-day average' },
-  weight: { value: 72.4, date: '2026-12-07', note: 'last weigh-in' },
-  bodyFat: { value: 20.6, date: '2026-12-07', note: 'last full weigh-in' }, // Garmin Index S2; a weight-only weigh-in sends 0, so this is the last full weigh-in
-  muscle: { value: 32.2, date: '2026-12-07', note: 'last full weigh-in' }, // same weigh-in as bodyFat
+  restingHr: { value: 62, date: '2026-12-08', note: '14-day average' },
+  weight: { value: 72.9, date: '2026-12-08', note: 'last weigh-in' },
+  bodyFat: { value: 21.1, date: '2026-12-08', note: 'last full weigh-in' }, // Garmin Index S2; a weight-only weigh-in sends 0, so this is the last full weigh-in
+  muscle: { value: 32.3, date: '2026-12-08', note: 'last full weigh-in' }, // same weigh-in as bodyFat
   height: 1.75, // m, given by Philippe
-  sleep: { minutes: 438, score: 76, date: '2026-12-07' }, // wake date of the last night
+  sleep: { minutes: 440, score: 76, date: '2026-12-08' }, // wake date of the last night
 };
 // One weigh-in per day for the trend charts, oldest first: [date, kg, body fat %, muscle kg]; null = weight-only weigh-in
 const WEIGHINS = [
@@ -24,7 +24,8 @@ const WEIGHINS = [
   ['2026-12-04', 73.5, 21.2, 32.4],
   ['2026-12-05', 72.2, 20.2, 32],
   ['2026-12-06', 72.6, 20.3, 32.2],
-  ['2026-12-07', 72.4, 20.6, 32.2],
+  ['2026-12-07', 74.6, 20.4, 32.7],
+  ['2026-12-08', 72.9, 21.1, 32.3],
 ];
 // Garmin VO2 max estimates for the trend chart, oldest first: [date, value]; a row only on days Garmin recomputed it
 const VO2 = [
