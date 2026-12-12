@@ -32,7 +32,7 @@
   };
   const close = () => { if (panel.hidden) return; panel.hidden = true; document.body.classList.remove('album-open'); map.flyToBounds(home, { maxZoom: 5, duration: .8 }); };
   document.getElementById('close').onclick = close;
-  addEventListener('keydown', e => { if (e.key === 'Escape' && !viewer.open) close(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !viewer.open && document.querySelector('.msg').hidden) close(); });
   document.getElementById('apics').addEventListener('click', e => {
     const l = e.target.closest('a'); if (!l) return;
     e.preventDefault(); const v = document.getElementById('viewimg');
