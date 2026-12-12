@@ -202,7 +202,7 @@ main { max-width: 880px; } /* wider than other pages so the body stats and the s
 
   // Body & fitness: one sparkline per measure over the last 90 days (body.js WEIGHINS, one per day, and VO2 from Garmin)
   {
-    const WI = typeof WEIGHINS === 'undefined' ? [] : WEIGHINS, V2 = typeof VO2 === 'undefined' ? [] : VO2, day = 864e5;
+    const WI = WEIGHINS, V2 = VO2, day = 864e5;
     const from = new Date(new Date(today + 'T12:00') - 90 * day).toLocaleDateString('en-CA');
     // [label, rows, column, unit, which way is good: 1 up, -1 down, 0 neither, change below this counts as flat, what a point is]
     const M = [['Weight', WI, 1, 'kg', 0, .3, 'weigh-ins'], ['Body fat', WI, 2, '%', -1, .3, 'weigh-ins'], ['Muscle', WI, 3, 'kg', 1, .2, 'weigh-ins'],

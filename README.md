@@ -34,7 +34,7 @@ Then open http://localhost:8123. The map needs a server (it fetches the country 
 
 ## Deploy
 
-The site runs on the home Ubuntu server `ai-server`, private to the tailnet for now:
+The site runs on the home Ubuntu server `ai-server`, public at driplex.xyz through the Cloudflare Tunnel (see Going public); the tailnet name still works:
 
 - Checkout in `~/driplex`, with its git data moved to `~/.driplex.git` so `.git` is never served.
 - `crontab`:

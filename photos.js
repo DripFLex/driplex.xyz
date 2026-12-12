@@ -16,5 +16,5 @@ const ALBUMS = [
     ['turin-2.jpg', 'A quiet street at night, a palace lit up behind'],
   ] },
 ];
-// Album anchor on photos.html; map.html links to it, so both must use this one rule
+// Album anchor on photos.html (photos.html#turin links straight to an album)
 const slug = t => t.toLowerCase().replace(/\W+/g, '-');
