@@ -40,7 +40,16 @@ main { max-width: 880px; } /* wider than other pages so the body stats and the s
 .rows summary::after { content: '›'; color: var(--text-secondary); transition: transform .15s; }
 .rows details[open] summary::after { transform: rotate(90deg); }
 .rows summary:hover .t { text-decoration: underline; text-decoration-color: var(--accent-line); }
-button.more { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; font-size: .9rem; }
+.month { border-top: 1px solid var(--border); }
+.month > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem 1.5rem; padding: .9rem 0; cursor: pointer; list-style: none; }
+.month > summary::-webkit-details-marker { display: none; }
+.month > summary::before { content: '›'; color: var(--text-secondary); transition: transform .15s; }
+.month[open] > summary::before { transform: rotate(90deg); }
+.month .mname { font-weight: 600; min-width: 9rem; }
+.month .stats { margin: 0; gap: .4rem 1.25rem; }
+.month .stats > span { display: flex; align-items: baseline; gap: .35rem; }
+.month .stats b { display: inline; font-size: .9rem; }
+.month > .rows { padding-bottom: .75rem; }
 .det { padding: .25rem 0 1rem; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
 .tile { border: 1px solid var(--border); border-radius: 10px; padding: .7rem .9rem; display: flex; flex-direction: column; gap: .35rem; font-family: var(--data); }
@@ -94,8 +103,7 @@ button.more { background: none; border: 0; padding: 0; cursor: pointer; font: in
 <div class="card trend" id="trend"><div class="label">Trends · last 4 weeks vs the 4 before</div><div id="trendlist"></div><p class="note" id="trendnote"></p></div>
 <div class="card" id="bodytrend" hidden><div class="label" id="bodytrendlabel">Body &amp; fitness</div><div class="sparks" id="sparks"></div><p class="note" id="bodynote"></p></div>
 <div class="label">Sessions</div>
-<ul class="rows" id="last"></ul>
-<button type="button" class="more" id="showall" aria-expanded="false" aria-controls="last"></button>
+<div id="last"></div>
 <script src="activities.js"></script>
 <script src="body.js"></script>
 <script src="details.js"></script>
@@ -174,21 +182,23 @@ button.more { background: none; border: 0; padding: 0; cursor: pointer; font: in
     if (x.ex) html += `<div class="tile full"><span>Exercises</span><ul class="ex">${x.ex.map(([n, a, kg, r]) => `<li><span>${n}</span><span class="d">${kg == null ? a : `${a} sets · top ${kg} kg × ${r}`}</span></li>`).join('')}</ul></div>`;
     return `<div class="tiles">${html}</div>`;
   };
-  const SHOWN = 5; // newest first; the rest stay hidden until "Show all"
-  document.getElementById('last').innerHTML = ACTIVITIES.map((a, i) => {
-    const row = `<span class="t">${sportIcon(a[1])} ${sportName(a[1])}</span><span class="fill"></span><span class="d">${actLine(a)}</span>`, body = more(a);
-    return `<li${i >= SHOWN ? ' hidden' : ''}>${body ? `<details><summary>${row}</summary><div class="det">${body}</div></details>` : `<div>${row}</div>`}</li>`;
+  // Sessions grouped by month, newest first; each month header carries its own totals. The newest month starts open.
+  const months = [];
+  ACTIVITIES.forEach(a => { const k = a[0].slice(0, 7); (months.at(-1)?.k === k ? months.at(-1) : months[months.push({ k, L: [] }) - 1]).L.push(a); });
+  console.assert(months.length === new Set(ACTIVITIES.map(a => a[0].slice(0, 7))).size, 'ACTIVITIES must stay sorted so each month is one group');
+  document.getElementById('last').innerHTML = months.map(({ k, L }, mi) => {
+    const km = L.reduce((s, a) => s + a[3], 0), per = {};
+    L.forEach(a => per[a[1]] = (per[a[1]] || 0) + 1);
+    const name = new Date(k + '-01T12:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    const stats = [[L.length, L.length > 1 ? 'SESSIONS' : 'SESSION'], [fmtDur(L.reduce((s, a) => s + a[2], 0)).replace(/ /g, ''), 'TIME'],
+      ...(km ? [[km.toFixed(1) + 'km', 'DISTANCE']] : []),
+      ...Object.entries(per).sort((a, b) => b[1] - a[1]).map(([sp, n]) => [n, sportName(sp).toUpperCase()])];
+    const rows = L.map(a => {
+      const row = `<span class="t">${sportIcon(a[1])} ${sportName(a[1])}</span><span class="fill"></span><span class="d">${actLine(a)}</span>`, body = more(a);
+      return `<li>${body ? `<details><summary>${row}</summary><div class="det">${body}</div></details>` : `<div>${row}</div>`}</li>`;
+    }).join('');
+    return `<details class="month"${mi ? '' : ' open'}><summary><span class="mname">${name}</span><span class="stats">${stats.map(([v, l]) => `<span><b>${v}</b><span>${l}</span></span>`).join('')}</span></summary><ul class="rows">${rows}</ul></details>`;
   }).join('');
-  const toggle = document.getElementById('showall');
-  if (ACTIVITIES.length > SHOWN) {
-    const label = open => toggle.textContent = open ? 'Show less ↑' : `Show all ${ACTIVITIES.length} sessions ↓`;
-    label(false);
-    toggle.onclick = () => {
-      const open = toggle.getAttribute('aria-expanded') !== 'true';
-      document.querySelectorAll('#last > li').forEach((li, i) => li.hidden = !open && i >= SHOWN);
-      toggle.setAttribute('aria-expanded', open); label(open);
-    };
-  } else toggle.remove();
 
   // Body & fitness: one sparkline per measure over the last 90 days (body.js WEIGHINS, one per day, and VO2 from Garmin)
   {
