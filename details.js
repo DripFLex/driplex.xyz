@@ -3,6 +3,7 @@
 // hr: [avg, max] bpm · elev: m climbed · cadence: steps/min · power: avg W (Garmin) · ex: Hevy exercises
 // ex rows: [exercise, working sets, top weight kg, best reps at that weight], or [exercise, 'free text']
 const DETAILS = {
+  '2026-12-16|Run': { hr: [162, 180], elev: 66, cadence: 157, power: 253, kcal: 434, zones: [8, 61, 29, 2, 0], zoneSrc: 'watch' },
   '2026-12-16|WeightTraining': { ex: [['Chest Press (Machine)', 4, 45, 12], ['Seated Dip Machine', 3, 54, 10], ['Triceps Pushdown', 3, 50, 12], ['Overhead Triceps Extension (Cable)', 3, 9, 9], ['Single Arm Lateral Raise (Cable)', 3, 9, 10]] },
   '2026-12-14|WeightTraining': { ex: [['Air Bike', '5 min'], ['Leg Press Horizontal (Machine)', 3, 73, 12], ['Leg Extension (Machine)', 3, 45, 12], ['Lying Leg Curl (Machine)', 3, 36, 12]] },
   '2026-12-12|Run': { hr: [167, 185], elev: 99, cadence: 155, power: 243, kcal: 582, zones: [2, 39, 51, 8, 0], zoneSrc: 'watch' },
