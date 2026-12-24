@@ -6,6 +6,8 @@
 const SHELF = [
   { type: 'book', title: "L'art subtil de s'en foutre", by: 'Mark Manson', cover: 13225684, status: 'now' },
   { type: 'book', title: 'Des fleurs pour Algernon', by: 'Daniel Keyes', cover: 12947693, status: 'now' },
+  { type: 'book', title: 'Bigger Leaner Stronger', by: 'Michael Matthews', cover: 10656236, status: 'now' },
+  { type: 'series', title: 'Shameless', by: 'John Wells', cover: 'https://static.tvmaze.com/uploads/images/medium_portrait/486/1215661.jpg', status: 'now' },
   { type: 'series', title: 'Vikings', rating: 5, by: 'Michael Hirst', cover: 'https://static.tvmaze.com/uploads/images/medium_portrait/286/715906.jpg', status: 'seen', rank: 1 },
   { type: 'series', title: 'The Last Kingdom', rating: 5, by: 'Stephen Butchard', cover: 'https://static.tvmaze.com/uploads/images/medium_portrait/353/883061.jpg', status: 'seen', rank: 2 },
   { type: 'series', title: 'The 100', rating: 4, by: 'Jason Rothenberg', cover: 'https://static.tvmaze.com/uploads/images/medium_portrait/477/1194981.jpg', status: 'seen', rank: 3 },
