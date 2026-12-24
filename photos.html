@@ -10,17 +10,16 @@
     `<h3 id="${slug(a.title)}">${a.title}</h3><div class="muted data" style="font-size:.8rem">${a.where}</div><div class="photos">${a.photos.map(([f, alt]) =>
       `<a href="photos/${f}"><img src="photos/${f}" alt="${alt}" loading="lazy"></a>`).join('')}</div>`).join('')).join('');
   // Open a photo in a viewer at a reasonable size; click anywhere or Esc to close
-  // Arrows (and the arrow keys) step through every photo on the page, in page order
+  // Arrows (and the arrow keys) step through the photos of the opened album only
   const viewer = document.getElementById('viewer'), viewimg = document.getElementById('viewimg');
-  const links = [...document.querySelectorAll('#albums a')];
-  let cur = 0;
+  let links = [], cur = 0;
   const show = i => {
     cur = i; viewimg.src = links[i].href; viewimg.alt = links[i].querySelector('img').alt;
     document.getElementById('prev').hidden = i === 0; document.getElementById('next').hidden = i === links.length - 1;
   };
   document.getElementById('albums').addEventListener('click', e => {
     const a = e.target.closest('a'); if (!a) return;
-    e.preventDefault(); show(links.indexOf(a)); viewer.showModal();
+    e.preventDefault(); links = [...a.parentNode.querySelectorAll('a')]; show(links.indexOf(a)); viewer.showModal();
   });
   document.getElementById('prev').addEventListener('click', e => { e.stopPropagation(); show(cur - 1); });
   document.getElementById('next').addEventListener('click', e => { e.stopPropagation(); show(cur + 1); });
