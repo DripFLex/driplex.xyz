@@ -12,20 +12,20 @@
   // Open a photo in a viewer at a reasonable size; click anywhere or Esc to close
   // Arrows (and the arrow keys) step through the photos of the opened album only
   const viewer = document.getElementById('viewer'), viewimg = document.getElementById('viewimg');
-  let links = [], cur = 0;
+  let pics = [], cur = 0;
   const show = i => {
-    cur = i; viewimg.src = links[i].href; viewimg.alt = links[i].querySelector('img').alt;
-    document.getElementById('prev').hidden = i === 0; document.getElementById('next').hidden = i === links.length - 1;
+    cur = i; viewimg.src = pics[i].href; viewimg.alt = pics[i].querySelector('img').alt;
+    document.getElementById('prev').hidden = i === 0; document.getElementById('next').hidden = i === pics.length - 1;
   };
   document.getElementById('albums').addEventListener('click', e => {
     const a = e.target.closest('a'); if (!a) return;
-    e.preventDefault(); links = [...a.parentNode.querySelectorAll('a')]; show(links.indexOf(a)); viewer.showModal();
+    e.preventDefault(); pics = [...a.parentNode.querySelectorAll('a')]; show(pics.indexOf(a)); viewer.showModal();
   });
   document.getElementById('prev').addEventListener('click', e => { e.stopPropagation(); show(cur - 1); });
   document.getElementById('next').addEventListener('click', e => { e.stopPropagation(); show(cur + 1); });
   viewer.addEventListener('keydown', e => {
     if (e.key === 'ArrowLeft' && cur > 0) show(cur - 1);
-    if (e.key === 'ArrowRight' && cur < links.length - 1) show(cur + 1);
+    if (e.key === 'ArrowRight' && cur < pics.length - 1) show(cur + 1);
   });
   viewer.addEventListener('click', () => viewer.close());
 </script>
