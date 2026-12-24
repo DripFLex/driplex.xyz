@@ -2,7 +2,7 @@
 <h1>Photos</h1>
 <p class="lead">Places I have been, and the views along the way.</p>
 <div id="albums"></div>
-<dialog id="viewer" style="padding:0;border:0;background:transparent;max-width:92vw"><img id="viewimg" alt="" style="display:block;max-width:92vw;max-height:82vh;border-radius:8px"></dialog>
+<dialog id="viewer" style="padding:0;border:0;background:transparent;max-width:92vw;overflow:visible"><img id="viewimg" alt="" style="display:block;max-width:92vw;max-height:82vh;border-radius:8px"><button class="nav-arrow" id="prev" aria-label="Previous photo" style="left:.5rem">‹</button><button class="nav-arrow" id="next" aria-label="Next photo" style="right:.5rem">›</button></dialog>
 <script src="photos.js"></script>
 <script>
   const years = [...new Set(ALBUMS.map(a => a.year))].sort((x, y) => y - x);
@@ -10,11 +10,23 @@
     `<h3 id="${slug(a.title)}">${a.title}</h3><div class="muted data" style="font-size:.8rem">${a.where}</div><div class="photos">${a.photos.map(([f, alt]) =>
       `<a href="photos/${f}"><img src="photos/${f}" alt="${alt}" loading="lazy"></a>`).join('')}</div>`).join('')).join('');
   // Open a photo in a viewer at a reasonable size; click anywhere or Esc to close
-  const viewer = document.getElementById('viewer');
+  // Arrows (and the arrow keys) step through every photo on the page, in page order
+  const viewer = document.getElementById('viewer'), viewimg = document.getElementById('viewimg');
+  const links = [...document.querySelectorAll('#albums a')];
+  let cur = 0;
+  const show = i => {
+    cur = i; viewimg.src = links[i].href; viewimg.alt = links[i].querySelector('img').alt;
+    document.getElementById('prev').hidden = i === 0; document.getElementById('next').hidden = i === links.length - 1;
+  };
   document.getElementById('albums').addEventListener('click', e => {
     const a = e.target.closest('a'); if (!a) return;
-    e.preventDefault(); const img = a.querySelector('img');
-    document.getElementById('viewimg').src = a.href; document.getElementById('viewimg').alt = img.alt; viewer.showModal();
+    e.preventDefault(); show(links.indexOf(a)); viewer.showModal();
+  });
+  document.getElementById('prev').addEventListener('click', e => { e.stopPropagation(); show(cur - 1); });
+  document.getElementById('next').addEventListener('click', e => { e.stopPropagation(); show(cur + 1); });
+  viewer.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft' && cur > 0) show(cur - 1);
+    if (e.key === 'ArrowRight' && cur < links.length - 1) show(cur + 1);
   });
   viewer.addEventListener('click', () => viewer.close());
 </script>
