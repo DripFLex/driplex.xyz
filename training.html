@@ -250,7 +250,7 @@ main { max-width: 880px; } /* wider than other pages so the body stats and the s
     const trendState = (a, b, good) => !b ? 'down' : !a ? 'up' : Math.abs((b - a) / a) < .05 ? 'flat' : (b - a) * good > 0 ? 'up' : 'down';
     console.assert(trendState(430, 0, -1) === 'down' && trendState(0, 430, -1) === 'up' && trendState(430, 400, -1) === 'up'
       && trendState(2, 1, 1) === 'down' && trendState(100, 103, 1) === 'flat', 'trendState');
-    const paceFmt = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}/km`;
+    const paceFmt = s => pace(s, 1).replace(' ', ''); // rounds first: 359.7 s is 6:00, not 5:60
     // [key, label, format, 1 = more is better, -1 = less is better]; the arrow shows better (↑) or worse (↓), not bigger or smaller
     const rows = [['time', 'Training time / week', fmtDur, 1], ['n', 'Sessions / week', v => v.toFixed(1), 1],
       ['gym', 'Strength sessions / week', v => v.toFixed(1), 1], ['runs', 'Runs / week', v => v.toFixed(1), 1],

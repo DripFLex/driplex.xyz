@@ -64,7 +64,10 @@ ACT_RE = re.compile(r"\['(\d{4}-\d\d-\d\d)',\s*(W|'[^']*'),\s*(\d+),\s*([\d.]+)\
 
 def parse_activities(text):
     """[(date, sport, seconds, km_text)]; km stays text so untouched rows keep their exact value."""
-    return [(d, W if s == 'W' else s.strip("'"), int(t), km) for d, s, t, km in ACT_RE.findall(text)]
+    rows = ACT_RE.findall(text)
+    # a row in another format would be dropped when the list is rewritten: stop instead (the failed run notifies)
+    assert len(rows) == len(re.findall(r"\[\s*['\"]\d{4}-", text)), 'activities.js has rows sync.py cannot read'
+    return [(d, W if s == 'W' else s.strip("'"), int(t), km) for d, s, t, km in rows]
 
 
 def render_activities(text, acts):
@@ -250,8 +253,10 @@ def collect(g, acts, keys, today, seen):
         watch = {**({'hr': hr} if hr else {}), **({'kcal': round(a['calories'])} if a.get('calories') else {})}
         if sport == W and (date, W) in [(n[0], n[1]) for n in new]:
             # Hevy already added today's gym session in this run: add the watch's heart rate and calories to it
-            if key in details:
-                details[key] = {**watch, **details[key]}
+            if watch and key in keys:
+                extras[key] = {**extras.get(key, {}), **watch}
+            elif watch:  # also when Hevy had no exercises, so no detail entry yet
+                details[key] = {**watch, **details.get(key, {})}
             continue
         if sport == W and already_there(acts, date, W, secs):
             # Gym session published on an earlier night (the watch synced late): add the watch's numbers to it
@@ -389,6 +394,11 @@ def self_test():
     text, _ = read('activities.js')
     acts = parse_activities(text)
     assert acts and render_activities(render_activities(text, acts), acts) == render_activities(text, acts), 'stable render'
+    try:
+        parse_activities("const ACTIVITIES = [\n  ['2026-12-01',W,60,0],[\"2026-12-02\",'Run',60,1],\n];")
+        raise SystemExit('a row in another format must stop the sync')
+    except AssertionError:
+        pass
     late = ('2026-11-26', 'Run', 1800, km_text(4012))
     assert late[3] == '4.01' and km_text(5000) == '5' and km_text(None) == '0'
     out = parse_activities(render_activities(text, acts + [late]))
