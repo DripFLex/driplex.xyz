@@ -3,6 +3,8 @@
 // hr: [avg, max] bpm · elev: m climbed · cadence: steps/min · power: avg W (Garmin) · ex: Hevy exercises
 // ex rows: [exercise, working sets, top weight kg, best reps at that weight], or [exercise, 'free text']
 const DETAILS = {
+  '2026-12-30|WeightTraining': { ex: [['Chest Press (Machine)', 4, 52, 12], ['Seated Dip Machine', 3, 59, 12], ['Triceps Pushdown', 3, 54, 12], ['Overhead Triceps Extension (Cable)', 3, 9, 12], ['Single Arm Lateral Raise (Cable)', 3, 9, 11]] },
+  '2026-12-29|Run': { hr: [158, 170], elev: 17, cadence: 161, power: 253, kcal: 219, zones: [13, 81, 6, 0, 0], zoneSrc: 'watch' },
   '2026-12-28|WeightTraining': { ex: [['Seated Row (Machine)', 4, 59, 12], ['Rear Delt Reverse Fly (Machine)', 3, 45, 12], ['Preacher Curl (Machine)', 3, 32, 12], ['Lat Pulldown (Cable)', 4, 66, 10]] },
   '2026-12-26|Run': { hr: [159, 184], elev: 106, cadence: 163, power: 246, kcal: 784, zones: [11, 70, 14, 6, 0], zoneSrc: 'watch' },
   '2026-12-24|WeightTraining': { ex: [['Chest Press (Machine)', 4, 45, 12], ['Seated Dip Machine', 3, 54, 12], ['Butterfly (Pec Deck)', 3, 59, 12], ['Triceps Pushdown', 3, 50, 12], ['Overhead Triceps Extension (Cable)', 3, 9, 10], ['Single Arm Lateral Raise (Cable)', 3, 9, 10]] },
