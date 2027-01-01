@@ -3,6 +3,9 @@
 // note: optional line shown in the map's album panel
 // country: ISO 3166 numeric code, as in data/countries-110m.json
 const ALBUMS = [
+  { year: 2025, title: 'Barcelona', where: 'July · Spain', country: '724', at: [41.3830, 2.1770], photos: [
+    ['barcelona-1.jpg', 'A narrow street in the old town, balconies full of plants'],
+  ] },
   { year: 2024, title: 'Lac du Mont-Cenis', where: 'September · Alps, France · on the road to Turin', country: '250', at: [45.2386, 6.9245], note: 'Quick stop at a stylish spot with the boys, on the way to Turin.', photos: [
     ['mont-cenis.jpg', 'Friends looking over the Lac du Mont-Cenis'],
     ['mont-cenis-2.jpg', 'The Lac du Mont-Cenis and its small ponds under a cloudy blue sky'],
